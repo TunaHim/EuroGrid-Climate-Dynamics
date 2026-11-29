@@ -39,7 +39,7 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .svgbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto}
 .note{color:var(--muted);font-size:13px}
 </style>
-<meta name="description" content="How cloud ERA5 reanalysis and German grid-operator data travel through one tested dataset contract into a local Zarr and Parquet cache and on to blocking and renewable-drought diagnostics.">
+<meta name="description" content="How cloud ERA5 reanalysis, EERIE and CMIP6 model output and German grid-operator data travel through one tested dataset contract into a local Zarr and Parquet cache and on to blocking and renewable-drought diagnostics.">
 <meta name="author" content="Himansu Kesari Pradhan">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M5 20c4-8 8-8 11 0s7 8 11 0' stroke='white' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -60,42 +60,44 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 <main>
 <h1>How the data pipeline works</h1>
 <p class="lead">This page covers the data and software side of EuroGrid-Climate-Dynamics. It shows how cloud reanalysis data and
-German grid-operator data are pulled from two public services. It then follows that data through one shared dataset contract, into a small
-local cache, and on to the blocking and renewable-drought diagnostics. The project is in progress, and section 5 shows which phases are
+German grid-operator data, and two climate models' wind output, are pulled from four public services. It then follows that data through
+one shared dataset contract, into a small local cache, and on to the blocking and renewable-drought diagnostics. The project is in progress, and section 5 shows which phases are
 done.</p>
 
 <div class="stats">
-  <div class="stat"><b>2 live sources</b><span>ARCO-ERA5 Zarr on Google Cloud, SMARD JSON API</span></div>
-  <div class="stat"><b>5 winters</b><span>of hourly ERA5 at 0.25°, Dec–Feb 2020–21 to 2024–25</span></div>
+  <div class="stat"><b>4 live sources</b><span>ARCO-ERA5 and Pangeo CMIP6 on Google Cloud, EERIE on DKRZ, SMARD JSON API</span></div>
+  <div class="stat"><b>5 + 5 winters</b><span>ERA5 vs SMARD 2020–21 to 2024–25; ERA5, EERIE, EC-Earth3 2009–10 to 2013–14</span></div>
   <div class="stat"><b>1,480</b><span>SMARD weekly files cached as Parquet (74 weeks)</span></div>
-  <div class="stat"><b>7 modules</b><span>about 1,500 lines of Python</span></div>
-  <div class="stat"><b>51 tests</b><span>offline, network blocked, all passing</span></div>
+  <div class="stat"><b>11 modules</b><span>about 2,250 lines of Python</span></div>
+  <div class="stat"><b>86 tests</b><span>offline, network blocked, all passing</span></div>
   <div class="stat"><b>CI on every push</b><span>ruff lint + format check, pytest</span></div>
 </div>
 
 <h2>1. The pipeline at a glance</h2>
-<p>Data flows from left to right. Each box is one stage, and the blue text names the code that does it. Dashed boxes are planned phases.</p>
+<p>Data flows from left to right. Each box is one stage, and the blue text names the code that does it. The dashed box is a planned phase.</p>
 <div class="svgbox">
 <svg viewBox="0 0 1000 400" width="100%" role="img" aria-label="Pipeline from data sources to outputs">
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
   <!-- sources -->
   <text x="10" y="22" font-size="13" font-weight="600" fill="var(--ink2)">1 · SOURCES</text>
-  <rect x="10" y="34" width="180" height="98" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
-  <text x="22" y="56" font-size="13" font-weight="600" fill="var(--ink)">ARCO-ERA5</text>
-  <text x="22" y="74" font-size="12" fill="var(--ink2)">Google Cloud bucket,</text>
-  <text x="22" y="90" font-size="12" fill="var(--ink2)">anonymous, Zarr v3</text>
-  <text x="22" y="106" font-size="12" fill="var(--ink2)">100 m wind, sp, ssrd,</text>
-  <text x="22" y="122" font-size="12" fill="var(--ink2)">geopotential (37 levels)</text>
-  <rect x="10" y="144" width="180" height="98" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
-  <text x="22" y="166" font-size="13" font-weight="600" fill="var(--ink)">SMARD (BNetzA)</text>
-  <text x="22" y="184" font-size="12" fill="var(--ink2)">JSON over HTTPS,</text>
-  <text x="22" y="200" font-size="12" fill="var(--ink2)">one file per week,</text>
-  <text x="22" y="216" font-size="12" fill="var(--ink2)">generation + installed</text>
-  <text x="22" y="232" font-size="12" fill="var(--ink2)">capacity, 4 TSO zones</text>
-  <rect x="10" y="254" width="180" height="64" rx="8" fill="var(--surface)" stroke="var(--axis)" stroke-dasharray="4 3"/>
-  <text x="22" y="276" font-size="13" font-weight="600" fill="var(--ink)">EERIE IFS-FESOM2-SR</text>
-  <text x="22" y="294" font-size="12" fill="var(--ink2)">DKRZ cloud, Zarr v2</text>
-  <text x="22" y="310" font-size="11" fill="var(--muted)">planned loader, phase 06</text>
+  <rect x="10" y="34" width="180" height="74" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
+  <text x="22" y="54" font-size="13" font-weight="600" fill="var(--ink)">ARCO-ERA5</text>
+  <text x="22" y="72" font-size="12" fill="var(--ink2)">Google Cloud, anonymous</text>
+  <text x="22" y="88" font-size="12" fill="var(--ink2)">100 m wind, sp, ssrd,</text>
+  <text x="22" y="103" font-size="12" fill="var(--ink2)">geopotential (37 levels)</text>
+  <rect x="10" y="116" width="180" height="74" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
+  <text x="22" y="136" font-size="13" font-weight="600" fill="var(--ink)">SMARD (BNetzA)</text>
+  <text x="22" y="154" font-size="12" fill="var(--ink2)">JSON, one file per week,</text>
+  <text x="22" y="170" font-size="12" fill="var(--ink2)">generation + capacity,</text>
+  <text x="22" y="185" font-size="12" fill="var(--ink2)">4 TSO zones</text>
+  <rect x="10" y="198" width="180" height="58" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
+  <text x="22" y="218" font-size="13" font-weight="600" fill="var(--ink)">EERIE IFS-FESOM2-SR</text>
+  <text x="22" y="235" font-size="12" fill="var(--ink2)">DKRZ, Zarr v3 over HTTP</text>
+  <text x="22" y="250" font-size="12" fill="var(--ink2)">u, v 1000 hPa + sp</text>
+  <rect x="10" y="264" width="180" height="56" rx="8" fill="var(--blue-soft)" stroke="var(--blue)"/>
+  <text x="22" y="284" font-size="13" font-weight="600" fill="var(--ink)">CMIP6 EC-Earth3</text>
+  <text x="22" y="300" font-size="12" fill="var(--ink2)">Pangeo, Google Cloud</text>
+  <text x="22" y="315" font-size="12" fill="var(--ink2)">daily 1000 hPa ua, va</text>
 
   <!-- extract -->
   <text x="220" y="22" font-size="13" font-weight="600" fill="var(--ink2)">2 · EXTRACT</text>
@@ -111,8 +113,10 @@ done.</p>
   <text x="246" y="202" font-size="12" fill="var(--ink2)">on 429 and 5xx</text>
   <text x="232" y="222" font-size="12" fill="var(--ink2)">⑤ 404 for an inland</text>
   <text x="246" y="238" font-size="12" fill="var(--ink2)">offshore zone → zero</text>
-  <text x="232" y="290" font-size="11" fill="var(--blue)">data/era5.py</text>
-  <text x="232" y="306" font-size="11" fill="var(--blue)">data/smard.py · data/eerie.py</text>
+  <text x="232" y="258" font-size="12" fill="var(--ink2)">⑥ decode v3 chunks and</text>
+  <text x="246" y="274" font-size="12" fill="var(--ink2)">CF calendars</text>
+  <text x="232" y="294" font-size="11" fill="var(--blue)">data/era5.py · data/smard.py</text>
+  <text x="232" y="308" font-size="11" fill="var(--blue)">data/eerie.py · data/cmip6.py</text>
 
   <!-- normalise -->
   <text x="420" y="22" font-size="13" font-weight="600" fill="var(--ink2)">3 · NORMALISE</text>
@@ -134,20 +138,21 @@ done.</p>
   <text x="620" y="22" font-size="13" font-weight="600" fill="var(--ink2)">4 · CACHE</text>
   <rect x="620" y="34" width="160" height="140" rx="8" fill="var(--aqua-soft)" stroke="var(--aqua)"/>
   <text x="632" y="56" font-size="13" font-weight="600" fill="var(--ink)">Local store</text>
-  <text x="632" y="78" font-size="12" fill="var(--ink2)">ERA5 → local Zarr,</text>
-  <text x="632" y="94" font-size="12" fill="var(--ink2)">24 h chunks; key =</text>
-  <text x="632" y="110" font-size="12" fill="var(--ink2)">window + box + stride</text>
+  <text x="632" y="78" font-size="12" fill="var(--ink2)">ERA5, EERIE, CMIP6 →</text>
+  <text x="632" y="94" font-size="12" fill="var(--ink2)">local Zarr; key =</text>
+  <text x="632" y="110" font-size="12" fill="var(--ink2)">window, box, level</text>
   <text x="632" y="130" font-size="12" fill="var(--ink2)">SMARD → one Parquet</text>
   <text x="632" y="146" font-size="12" fill="var(--ink2)">file per weekly JSON</text>
-  <text x="632" y="164" font-size="11" fill="var(--blue)">data/era5 · data/smard</text>
+  <text x="632" y="164" font-size="11" fill="var(--blue)">data/*.py</text>
   <!-- transform -->
   <text x="620" y="198" font-size="13" font-weight="600" fill="var(--ink2)">5 · TRANSFORM</text>
   <rect x="620" y="208" width="160" height="110" rx="8" fill="var(--surface)" stroke="var(--axis)"/>
-  <text x="632" y="230" font-size="13" font-weight="600" fill="var(--ink)">Wind → power</text>
-  <text x="632" y="250" font-size="12" fill="var(--ink2)">power curve on every</text>
-  <text x="632" y="266" font-size="12" fill="var(--ink2)">cell, cos-lat mean</text>
-  <text x="632" y="282" font-size="12" fill="var(--ink2)">over fleet boxes</text>
-  <text x="632" y="306" font-size="11" fill="var(--blue)">models/transfer.py</text>
+  <text x="632" y="228" font-size="13" font-weight="600" fill="var(--ink)">Wind → power</text>
+  <text x="632" y="245" font-size="12" fill="var(--ink2)">power curve per cell,</text>
+  <text x="632" y="260" font-size="12" fill="var(--ink2)">box means, daily u, v,</text>
+  <text x="632" y="275" font-size="12" fill="var(--ink2)">1° blocks, quantile map</text>
+  <text x="632" y="295" font-size="11" fill="var(--blue)">models/transfer.py</text>
+  <text x="632" y="309" font-size="11" fill="var(--blue)">resample.py · biasadjust.py</text>
 
   <!-- diagnostics / results -->
   <text x="810" y="22" font-size="13" font-weight="600" fill="var(--ink2)">6 · RESULTS</text>
@@ -159,26 +164,28 @@ done.</p>
   <text x="822" y="128" font-size="11" fill="var(--blue)">diagnostics/blocking.py</text>
   <text x="822" y="143" font-size="11" fill="var(--blue)">diagnostics/dunkelflaute.py</text>
   <rect x="810" y="166" width="180" height="72" rx="8" fill="var(--surface)" stroke="var(--axis)"/>
-  <text x="822" y="188" font-size="13" font-weight="600" fill="var(--ink)">4 notebooks</text>
-  <text x="822" y="206" font-size="12" fill="var(--ink2)">data → wind to power</text>
-  <text x="822" y="222" font-size="12" fill="var(--ink2)">→ blocking → droughts</text>
+  <text x="822" y="186" font-size="13" font-weight="600" fill="var(--ink)">6 notebooks</text>
+  <text x="822" y="202" font-size="12" fill="var(--ink2)">data → power → blocking</text>
+  <text x="822" y="217" font-size="12" fill="var(--ink2)">→ droughts → EERIE (05)</text>
+  <text x="822" y="232" font-size="12" fill="var(--ink2)">→ EC-Earth3, grid (06)</text>
   <rect x="810" y="250" width="180" height="68" rx="8" fill="var(--surface)" stroke="var(--axis)" stroke-dasharray="4 3"/>
   <text x="822" y="272" font-size="13" font-weight="600" fill="var(--ink)">Dashboard</text>
   <text x="822" y="290" font-size="12" fill="var(--ink2)">thin Streamlit app</text>
   <text x="822" y="308" font-size="11" fill="var(--muted)">planned, phase 05</text>
 
   <!-- arrows -->
-  <line x1="190" y1="83" x2="218" y2="83" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <line x1="190" y1="193" x2="218" y2="193" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <line x1="190" y1="286" x2="218" y2="286" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <line x1="190" y1="71" x2="218" y2="71" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="190" y1="153" x2="218" y2="153" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="190" y1="227" x2="218" y2="227" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="190" y1="292" x2="218" y2="292" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
   <line x1="390" y1="176" x2="418" y2="176" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
   <line x1="590" y1="104" x2="618" y2="104" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
   <line x1="700" y1="174" x2="700" y2="206" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
   <line x1="780" y1="94" x2="808" y2="94" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
   <line x1="780" y1="262" x2="808" y2="120" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
   <line x1="900" y1="154" x2="900" y2="164" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="10" y="350" font-size="12" fill="var(--ink2)">Every loader returns the same (time, lat, lon) contract, so the diagnostics will run unchanged on the EERIE model once its loader exists.</text>
-  <text x="10" y="370" font-size="12" fill="var(--ink2)">That shared contract is what makes a fair model-versus-reanalysis comparison possible.</text>
+  <text x="10" y="350" font-size="12" fill="var(--ink2)">Every loader (ERA5, EERIE, CMIP6) returns the same (time, lat, lon) contract, so the same diagnostics run unchanged on all three.</text>
+  <text x="10" y="370" font-size="12" fill="var(--ink2)">That shared contract is what makes the model-versus-reanalysis comparison like for like.</text>
 </svg>
 </div>
 
@@ -194,7 +201,9 @@ layout was checked against the live service before any loader was written, and t
 <tr><td><b>ARCO-ERA5</b>, geopotential</td><td>One hour × 37 levels × the whole globe</td><td>Each hour of Z500 costs a full 37-level chunk. Blocking is a daily index, so Z500 is read every 6 hours instead of hourly, which cuts transfer by six. Blocking studies also have a Z500-only loader, so they don't download wind fields they don't need.</td></tr>
 <tr><td><b>ARCO-ERA5</b>, time axis</td><td>Padded to 2050; the real end is in <code>valid_time_stop</code></td><td>Requests past the real end are rejected at once, instead of silently returning empty or fill values.</td></tr>
 <tr><td><b>EERIE</b> gr025 historical</td><td>Zarr v3. Flattened 1,038,240-point grid; chunks of 3 times × 3 levels × globe (wind) or 12 times × globe (surface pressure); 6-hourly instantaneous; no 100 m wind</td><td>The project pins zarr 2, which cannot open v3 stores, so <code>data/eerie.py</code> reads each chunk over HTTP and decodes it from the array's own metadata (bytes + zstd; any other codec stops the run). It rolls the grid back to latitude and longitude, crops it and caches once. The 1000 hPa wind stands in for hub height, and points where that level lies underground are flagged, not masked. Decoded values were checked once against zarr 3 and matched exactly.</td></tr>
-<tr><td><b>Bias adjustment</b></td><td>Model and reanalysis on the same 0.25° grid and 6-hourly times</td><td><code>biasadjust.py</code> fits an empirical quantile map per grid cell and calendar month on some winters and applies it to others. Fit and apply are separate pure functions with no I/O; the map changes the wind-speed distribution, not the order of the weather.</td></tr>
+<tr><td><b>Pangeo CMIP6</b>, EC-Earth3 historical r1i1p1f1, table <code>day</code></td><td>Zarr v2. Chunks of 12–13 days × all 8 pressure levels × the whole 512 × 256 grid (~0.7°); proleptic Gregorian calendar; daily means stamped at 12 UTC</td><td>Cropping saves no transfer: five winters cost 3.4 GB for a 33 MB cache. <code>data/cmip6.py</code> picks 1000 hPa by its value, decodes CF time itself (standard, noleap and 360-day calendars, so no <code>cftime</code> dependency) and rolls 0–360° longitudes. The 1000 hPa wind is extrapolated below ground, not masked: no missing values in any fleet box.</td></tr>
+<tr><td><b>Resampling</b></td><td>ERA5 and EERIE are 6-hourly at 0.25°; CMIP6 is daily at ~0.7°</td><td><code>resample.py</code> averages u and v over each day before computing speed, which is how CMIP6 daily winds are built, and block-averages 4 × 4 cells to 1° with cos-latitude weights. Notebook 06 uses it for the like-for-like daily rows and for the 0.25° vs 1° grid-spacing sensitivity.</td></tr>
+<tr><td><b>Bias adjustment</b></td><td>Model and reanalysis on the same 0.25° grid and 6-hourly times</td><td><code>biasadjust.py</code> fits an empirical quantile map per grid cell and calendar month on some winters and applies it to others. Fit and apply are separate pure functions with no I/O; the map changes the wind-speed distribution, not the order of the weather. Notebook 05 fits on three winters and evaluates on the other two.</td></tr>
 <tr><td><b>SMARD</b></td><td>One JSON file per week per filter and zone, with an index listing the weeks</td><td>The pipeline reads the index first and fetches only the weeks that overlap the request. Each weekly file is cached as Parquet, so nothing is downloaded twice.</td></tr>
 </tbody>
 </table>
@@ -219,10 +228,15 @@ layout was checked against the live service before any loader was written, and t
   errors, which a retry would not fix, and a short pause between weekly downloads keeps the load on the public server low.</p></div>
   <div class="card"><span class="tag blue">caching</span><h3>No stale caches</h3>
   <p>The ERA5 cache key holds the time window, the box and the Z500 stride, so a different request can never read an old
-  file. The store's encoding is cleared before writing, so the cloud's one-hour chunks are not copied into the local store.</p></div>
+  file. The store's encoding is cleared before writing, so the cloud's one-hour chunks are not copied into the local store. ERA5, EERIE
+  and CMIP6 caches are written to a temporary folder and then renamed, so an interrupted run leaves no half-written cache.</p></div>
   <div class="card"><span class="tag aqua">fair comparison</span><h3>One contract for every source</h3>
   <p>Dimension order, coordinate direction, longitude range, variable names and units are checked by one function at every
   loader exit. A source that breaks the contract fails loudly before any diagnostic runs.</p></div>
+  <div class="card"><span class="tag aqua">fair comparison</span><h3>Daily means built the same way</h3>
+  <p>CMIP6 daily files hold daily means of u and v, and the speed of a mean vector is lower than the mean speed. ERA5 and EERIE
+  therefore get matching rows from daily-mean u and v before they are compared with CMIP6; this alone lowers ERA5's mean national
+  wind capacity factor from 0.33 to 0.28.</p></div>
   <div class="card"><span class="tag aqua">honesty</span><h3>Biases reported, not tuned away</h3>
   <p>The wind-to-power model is deliberately simple. Its losses sit in one explicit factor that is reported, never fitted to SMARD,
   so the mismatch with the observations is shown as a result in itself.</p></div>
@@ -234,24 +248,24 @@ layout was checked against the live service before any loader was written, and t
   <defs><marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
   <rect x="20" y="20" width="300" height="160" rx="8" fill="var(--surface)" stroke="var(--axis)"/>
   <text x="36" y="44" font-size="13" font-weight="600" fill="var(--ink)">Data layer</text>
-  <text x="36" y="66" font-size="12" fill="var(--ink2)">data/era5.py · smard.py · eerie.py · contract.py</text>
+  <text x="36" y="66" font-size="12" fill="var(--ink2)">data/era5 · smard · eerie · cmip6 · contract</text>
   <text x="36" y="94" font-size="12" fill="var(--ink2)">Each source is turned into the same</text>
   <text x="36" y="110" font-size="12" fill="var(--ink2)">contract. The network call is passed in</text>
   <text x="36" y="126" font-size="12" fill="var(--ink2)">(store=, fetch_json=), so tests swap it</text>
   <text x="36" y="142" font-size="12" fill="var(--ink2)">for small made-up data.</text>
   <rect x="350" y="20" width="300" height="160" rx="8" fill="var(--surface)" stroke="var(--axis)"/>
   <text x="366" y="44" font-size="13" font-weight="600" fill="var(--ink)">Model and diagnostics layer</text>
-  <text x="366" y="66" font-size="12" fill="var(--ink2)">transfer.py · diagnostics/*.py · biasadjust.py</text>
+  <text x="366" y="66" font-size="11" fill="var(--ink2)">transfer · diagnostics · resample · biasadjust</text>
   <text x="366" y="94" font-size="12" fill="var(--ink2)">Functions on xarray and Polars data that</text>
   <text x="366" y="110" font-size="12" fill="var(--ink2)">accept only the contract, so the same</text>
-  <text x="366" y="126" font-size="12" fill="var(--ink2)">code runs on ERA5 and on the</text>
-  <text x="366" y="142" font-size="12" fill="var(--ink2)">EERIE model.</text>
+  <text x="366" y="126" font-size="12" fill="var(--ink2)">code runs on ERA5, EERIE</text>
+  <text x="366" y="142" font-size="12" fill="var(--ink2)">and CMIP6.</text>
   <rect x="680" y="20" width="300" height="160" rx="8" fill="var(--surface)" stroke="var(--axis)"/>
   <text x="696" y="44" font-size="13" font-weight="600" fill="var(--ink)">Configuration and presentation</text>
   <text x="696" y="66" font-size="12" fill="var(--ink2)">config/settings.yaml · notebooks/</text>
   <text x="696" y="94" font-size="12" fill="var(--ink2)">Domain, periods, dataset ids and</text>
   <text x="696" y="110" font-size="12" fill="var(--ink2)">thresholds live in one file. Store facts</text>
-  <text x="696" y="126" font-size="12" fill="var(--ink2)">carry their verification date. Five</text>
+  <text x="696" y="126" font-size="12" fill="var(--ink2)">carry their verification date. Six</text>
   <text x="696" y="142" font-size="12" fill="var(--ink2)">notebooks read in order.</text>
   <line x1="320" y1="100" x2="348" y2="100" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow2)"/>
   <line x1="650" y1="100" x2="678" y2="100" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow2)"/>
@@ -261,7 +275,7 @@ layout was checked against the live service before any loader was written, and t
 <table>
 <thead><tr><th>Safeguard</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td>Offline tests (pytest)</td><td>They cover the contract rules, SMARD week selection, the 404-to-zero rule and caching, ERA5 normalisation and cache keys, the EERIE Zarr v3 decoder (made-up compressed chunks, codec rejection, cache reuse), quantile mapping, the power curve, blocking detection and Dunkelflaute event counting. Each test runs on small made-up data with a known answer.</td></tr>
+<tr><td>Offline tests (pytest)</td><td>They cover the contract rules, SMARD week selection, the 404-to-zero rule and caching, ERA5 normalisation and cache keys, the EERIE Zarr v3 decoder (made-up compressed chunks, codec rejection, cache reuse), the CMIP6 loader (calendars, 0–360° longitudes, masked cells, cache checks), daily-mean and coarsening helpers, quantile mapping, the power curve, blocking detection and Dunkelflaute event counting. Each test runs on small made-up data with a known answer.</td></tr>
 <tr><td>Network blocked in tests (pytest-socket)</td><td>No test can reach the internet. A test that tried to would fail, so the suite is fast and gives the same result anywhere.</td></tr>
 <tr><td>Continuous integration (GitHub Actions)</td><td>Every push and pull request installs the package, runs ruff lint and format checks, then the tests.</td></tr>
 <tr><td>Build phases with gates</td><td>Each phase (scaffold, SMARD, ERA5, transfer, diagnostics, dashboard, EERIE, projection) has a check it must pass before the next one starts.</td></tr>
@@ -279,24 +293,24 @@ layout was checked against the live service before any loader was written, and t
 <tr><td>01</td><td>SMARD client and installed capacity</td><td>done</td></tr>
 <tr><td>02</td><td>ERA5 loader (100 m wind, Z500, solar)</td><td>done</td></tr>
 <tr><td>03</td><td>Wind-to-power transfer, validated against SMARD</td><td>done</td></tr>
-<tr><td>04</td><td>TM1990 blocking and Dunkelflaute on five winters</td><td>done; ramp rates pending</td></tr>
-<tr><td>05</td><td>Thin dashboard</td><td>planned</td></tr>
-<tr><td>06</td><td>EERIE historical evaluation</td><td>partly done: wind loader and wind-drought evaluation (notebook 05); EERIE blocking not done</td></tr>
+<tr><td>04</td><td>TM1990 blocking and Dunkelflaute on five winters</td><td>done; ramp rates not done</td></tr>
+<tr><td>05</td><td>Thin dashboard</td><td>not done</td></tr>
+<tr><td>06</td><td>EERIE historical evaluation</td><td>partly done: wind loader and wind-drought evaluation (notebook 05); one CMIP6 model, EC-Earth3, and the 0.25° vs 1° grid-spacing sensitivity (notebook 06); EERIE blocking not done</td></tr>
 <tr><td>06b</td><td>Bias adjustment (monthly quantile mapping of EERIE wind to ERA5)</td><td>done, split-sample evaluated</td></tr>
-<tr><td>07</td><td>SSP2-4.5 projection, always shown with the historical bias</td><td>planned, depends on 06</td></tr>
+<tr><td>07</td><td>SSP2-4.5 projection, always shown with the historical bias</td><td>not done, depends on 06</td></tr>
 </tbody>
 </table>
 </div>
 
 <h2>6. In one sentence</h2>
-<div class="card"><p style="color:var(--ink);font-size:15px">Reanalysis data are read anonymously from a public cloud Zarr store and grid-operator data from a REST API. Both are retried, converted to one tested dataset contract and cached as Zarr and Parquet, so each byte is downloaded once. The same diagnostics then run on any source that meets the contract, which is what allows a like-for-like test of the EERIE model against reanalysis.</p></div>
+<div class="card"><p style="color:var(--ink);font-size:15px">Reanalysis and model data are read anonymously from public cloud Zarr stores and grid-operator data from a REST API. Both are retried, converted to one tested dataset contract and cached as Zarr and Parquet, so each byte is downloaded once. The same diagnostics then run on any source that meets the contract, which is how the EERIE and EC-Earth3 wind-drought statistics are compared with ERA5.</p></div>
 </main>
 <!-- site:foot --><footer class="sitefoot"><div class="in">
 <div><b>EuroGrid-Climate-Dynamics</b><p>A project by Himansu Kesari Pradhan, 2026, in progress. Code under the
 <a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics/blob/main/LICENSE">MIT licence</a>; source, tests and notebooks on
-<a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics">GitHub</a>. Page built 6 November 2026.</p></div>
+<a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics">GitHub</a>. Page updated 29 November 2026. Personal project, not peer-reviewed.</p></div>
 <div><b>Data credits</b><p>ERA5: Hersbach et al. (2020), Copernicus Climate Change Service, served as ARCO-ERA5 on Google Cloud.
-Generation and capacity: Bundesnetzagentur | SMARD.de. EERIE model output: EERIE consortium, served by DKRZ.</p></div>
+Generation and capacity: Bundesnetzagentur | SMARD.de. EERIE model output: EERIE consortium, served by DKRZ. CMIP6 EC-Earth3: EC-Earth Consortium, via the Pangeo CMIP6 archive on Google Cloud.</p></div>
 <div><b>More</b><p><a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics#readme">README</a> ·
 <a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics/blob/main/docs/project-progress-report.md">Progress report</a> ·
 <a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics/issues">Questions and comments</a></p></div>
