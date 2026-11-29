@@ -1,6 +1,29 @@
 # CV lines
 
-Personal project, not peer-reviewed. Numbers come from the executed
+Personal project, not peer-reviewed. Adjust the status wording if the repository changes.
+
+## Project entry
+
+**EuroGrid Climate Dynamics, independent research and software project | 2026–present**
+
+A reproducible Python workflow that relates winter Euro-Atlantic blocking to low-wind and low-solar
+periods in Germany, using ERA5 and SMARD as the reference before evaluating climate-model output.
+
+- Built data workflows for ERA5 reanalysis and SMARD grid-operator data: validation, harmonisation to one
+  dataset contract, caching and quality checks.
+- Developed and tested diagnostics for atmospheric blocking (TM1990), renewable-energy droughts and the
+  wind-to-generation step, and checked the generation proxy against observed German grid data.
+- Ran the same wind-drought diagnostics on EERIE IFS-FESOM2-SR historical output (0.25° regridded,
+  1000 hPa wind as a 100 m proxy) and one CMIP6 model (EC-Earth3), with a split-sample quantile-mapping
+  test and the below-ground and grid-spacing limitations reported alongside the results.
+- Wrote a modular Python package with offline tests and continuous integration.
+- Not yet done: EERIE blocking, ramp rates and any future-scenario analysis.
+
+**Technologies:** Python, Xarray, Dask, NumPy, Polars, Zarr, ERA5, EERIE, CMIP6, SMARD, Git, pytest.
+
+## Result lines
+
+Numbers come from the executed
 `notebooks/05_eerie_bias_adjustment.ipynb` and `notebooks/06_cmip6_and_resolution.ipynb`
 (DJF 2009/10–2013/14, wind only).
 
