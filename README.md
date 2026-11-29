@@ -52,14 +52,16 @@ Every loader returns the same canonical `(time, lat, lon)` dataset contract, whi
 ```
 config/settings.yaml      domain, periods, dataset ids, verified store facts, diagnostic parameters
 src/eurogrid/contract.py  canonical (time, lat, lon) dataset contract every loader must satisfy
-src/eurogrid/data/        loaders: smard, era5, eerie          (phases 01, 02, 06)
+src/eurogrid/data/        loaders: smard, era5, eerie, cmip6   (phases 01, 02, 06)
 src/eurogrid/diagnostics/ blocking, dunkelflaute, ramp_rates   (phase 04)
 src/eurogrid/models/      wind -> generation transfer          (phase 03)
 src/eurogrid/biasadjust.py empirical quantile mapping (fit / apply, no I/O)
+src/eurogrid/resample.py  daily-mean wind components, area-weighted grid coarsening
 src/eurogrid/plotting.py  shared figure style, map and caption helpers
 dashboard/                thin Streamlit app                   (planned, phase 05)
 tests/                    offline; CI runs with sockets disabled
 notebooks/                01_data  02_wind_to_power  03_blocking  04_dunkelflaute  05_eerie_bias_adjustment
+                          06_cmip6_and_resolution
 ```
 
 ## Notebooks (read in order, ~30 min)
@@ -69,6 +71,7 @@ notebooks/                01_data  02_wind_to_power  03_blocking  04_dunkelflaut
 - `notebooks/03_blocking.ipynb` — TM1990 blocking detection on five DJF winters, blocked-day frequency vs longitude.
 - `notebooks/04_dunkelflaute.ipynb` — capacity-weighted renewable droughts in ERA5 vs SMARD and their overlap with blocking.
 - `notebooks/05_eerie_bias_adjustment.ipynb` — EERIE 1000 hPa wind (0.25° regridded, 6-hourly) vs ERA5 for German winter wind droughts, raw and after monthly quantile mapping.
+- `notebooks/06_cmip6_and_resolution.ipynb` — one CMIP6 model (EC-Earth3, daily 1000 hPa wind) vs EERIE vs ERA5 for the same wind droughts, raw, plus sensitivity of ERA5 and EERIE drought statistics to output grid spacing (0.25° vs 1°).
 
 ## Build order and gates
 
@@ -80,7 +83,7 @@ notebooks/                01_data  02_wind_to_power  03_blocking  04_dunkelflaut
 | 03 | transfer function + SMARD validation — done, see `notebooks/02_wind_to_power.ipynb` | bias/correlation figure by zone |
 | 04 | TM1990 blocking (5-winter ERA5, `notebooks/03_blocking.ipynb`), Dunkelflaute (`notebooks/04_dunkelflaute.ipynb`); ramps + aliasing pending | blocking frequency vs longitude compared to published climatology |
 | 05 | thin dashboard | builds headless |
-| 06 | EERIE historical evaluation — partly done: EERIE historical wind loader and wind-drought evaluation (`notebooks/05_eerie_bias_adjustment.ipynb`); EERIE blocking not done | model-vs-reanalysis figure, below-ground fraction reported |
+| 06 | EERIE historical evaluation — partly done: EERIE historical wind loader and wind-drought evaluation (`notebooks/05_eerie_bias_adjustment.ipynb`); one CMIP6 model (EC-Earth3) and sensitivity to output grid spacing (`notebooks/06_cmip6_and_resolution.ipynb`); EERIE blocking not done | model-vs-reanalysis figure, below-ground fraction reported |
 | 06b | bias adjustment — done for EERIE 1000 hPa wind: monthly per-cell empirical quantile mapping to ERA5 100 m, split-sample (`src/eurogrid/biasadjust.py`) | evaluated only on winters not used in the fit |
 | 07 | SSP2-4.5 projection (gated on 06) | historical bias attached to every future statistic |
 
