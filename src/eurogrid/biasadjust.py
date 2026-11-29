@@ -64,6 +64,9 @@ def apply_quantile_map(mapping: QuantileMap, model: np.ndarray) -> np.ndarray:
     oq = mapping.obs.reshape(mapping.quantiles.size, n_cells)
     out = np.empty_like(x)
     for j in range(n_cells):
+        if not (np.isfinite(mq[:, j]).all() and np.isfinite(oq[:, j]).all()):
+            out[:, j] = np.nan  # no calibration data for this cell
+            continue
         knots, inv = np.unique(mq[:, j], return_inverse=True)
         values = np.bincount(inv, weights=oq[:, j]) / np.bincount(inv)
         out[:, j] = np.interp(x[:, j], knots, values)

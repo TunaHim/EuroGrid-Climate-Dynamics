@@ -61,3 +61,14 @@ def test_empty_input_and_tied_model_quantiles():
     m = fit_quantile_map(np.full((50, 1), 5.0), np.arange(50.0)[:, None], Q)
     np.testing.assert_allclose(apply_quantile_map(m, np.array([[5.0]])), [[np.mean(m.obs[:, 0])]])
     assert apply_quantile_map(m, np.zeros((0, 1))).shape == (0, 1)
+
+
+def test_cell_without_calibration_maps_to_nan():
+    rng = np.random.default_rng(3)
+    model = rng.normal(size=(50, 2))
+    model[:, 1] = np.nan
+    obs = rng.normal(size=(50, 2))
+    m = fit_quantile_map(model, obs, np.linspace(0, 1, 11))
+    out = apply_quantile_map(m, np.ones((4, 2)))
+    assert np.isfinite(out[:, 0]).all()
+    assert np.isnan(out[:, 1]).all()

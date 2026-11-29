@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+import tempfile
 import time as _time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -302,10 +303,16 @@ def load_eerie_wind(
     validate_canonical(ds)
 
     cache_dir.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    shutil.rmtree(tmp, ignore_errors=True)
-    ds.chunk({"time": 124}).to_zarr(tmp, mode="w", consolidated=True)
-    tmp.rename(path)
+    tmp = Path(tempfile.mkdtemp(prefix=f"{path.name}.", suffix=".tmp", dir=cache_dir))
+    try:
+        ds.chunk({"time": 124}).to_zarr(tmp, mode="w", consolidated=True)
+        try:
+            tmp.rename(path)
+        except OSError:  # another run published the same window first
+            if not path.exists():
+                raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     return validate_canonical(xr.open_zarr(path, consolidated=True))
 
 
