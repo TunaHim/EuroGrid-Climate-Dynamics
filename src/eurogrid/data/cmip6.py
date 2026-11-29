@@ -45,7 +45,10 @@ PROXY_LEVEL_PA: Final = 100000.0
 
 _NOLEAP_CUM: Final = np.array([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365])
 _UNIT_DAYS: Final = {"days": 1.0, "hours": 1 / 24, "minutes": 1 / 1440, "seconds": 1 / 86400}
-_UNITS_RE: Final = re.compile(r"^\s*(days|hours|minutes|seconds)\s+since\s+(\d{1,4})-(\d{1,2})-(\d{1,2})")
+_UNITS_RE: Final = re.compile(
+    r"^\s*(days|hours|minutes|seconds)\s+since\s+(\d{1,4})-(\d{1,2})-(\d{1,2})"
+    r"(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}(?:\.\d*)?))?)?"
+)
 
 OpenStore = Callable[[str], xr.Dataset]
 
@@ -67,8 +70,10 @@ def decode_cf_time(values: np.ndarray, units: str, calendar: str) -> tuple[np.nd
     if not m:
         raise ValueError(f"unsupported time units {units!r}")
     scale = _UNIT_DAYS[m.group(1)]
-    y0, m0, d0 = (int(g) for g in m.groups()[1:])
-    days = np.floor(np.asarray(values, dtype="float64") * scale + 1e-9).astype("int64")
+    y0, m0, d0 = (int(g) for g in m.groups()[1:4])
+    hh, mm, ss = (float(g) if g else 0.0 for g in m.groups()[4:])
+    ref_frac = (hh * 3600 + mm * 60 + ss) / 86400  # reference time of day, e.g. 12:00 -> 0.5
+    days = np.floor(np.asarray(values, dtype="float64") * scale + ref_frac + 1e-9).astype("int64")
     cal = calendar.lower()
     n = days.size
     if cal in ("standard", "gregorian", "proleptic_gregorian"):

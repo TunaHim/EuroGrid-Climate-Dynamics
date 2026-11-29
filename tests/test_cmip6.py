@@ -103,10 +103,12 @@ def test_decode_standard_with_hour_offset():
     assert keep.all()
     assert t.astype("datetime64[D]").astype(str).tolist() == [
         "2000-01-01",
-        "2000-01-01",
-        "2000-02-29",
+        "2000-01-02",  # 12:00 + 0.5 d crosses midnight
+        "2000-03-01",
         "2000-03-01",
     ]
+    t, _ = decode_cf_time(np.array([12.0, 11.0]), "hours since 2000-01-01 12:00", "standard")
+    assert t.astype("datetime64[D]").astype(str).tolist() == ["2000-01-02", "2000-01-01"]
 
 
 def test_decode_noleap_skips_feb29():
@@ -130,3 +132,4 @@ def test_decode_hours_units_and_rejects_unknown():
         decode_cf_time(np.array([0.0]), "days since 2000-01-01", "julian")
     with pytest.raises(ValueError, match="units"):
         decode_cf_time(np.array([0.0]), "months since 2000-01-01", "standard")
+
