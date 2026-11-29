@@ -94,6 +94,7 @@ def test_load_era5_wind_only_six_hourly(tmp_path):
     store = fake_arco()
     s, e = datetime(2023, 1, 1), datetime(2023, 1, 2)
     ds = load_era5(s, e, **BOX, cache_dir=tmp_path, store=store, wind_only_stride_hours=6)
+    assert not list(tmp_path.glob("*.tmp"))
     validate_canonical(ds)
     assert set(ds.data_vars) == {"u100", "v100", "ws100"}
     assert ds.time.dt.hour.values.tolist() == [0, 6, 12, 18]

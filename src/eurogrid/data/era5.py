@@ -26,6 +26,8 @@ afterwards.
 from __future__ import annotations
 
 import logging
+import shutil
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Final
@@ -208,8 +210,22 @@ def _load_era5_wind(
     ds = ds.chunk({"time": 24})
     for var in ds.variables:
         ds[var].encoding = {}
-    ds.to_zarr(path, mode="w", consolidated=True)
+    _write_atomic(ds, path)
     return validate_canonical(xr.open_zarr(path, consolidated=True))
+
+
+def _write_atomic(ds: xr.Dataset, path: Path) -> None:
+    """Write to a private temp store, then rename, so an interrupted run never leaves ``path``."""
+    tmp = Path(tempfile.mkdtemp(prefix=f"{path.name}.", suffix=".tmp", dir=path.parent))
+    try:
+        ds.to_zarr(tmp, mode="w", consolidated=True)
+        try:
+            tmp.rename(path)
+        except OSError:
+            if not path.exists():
+                raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def load_era5_z500(
