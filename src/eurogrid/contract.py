@@ -1,6 +1,6 @@
 """Canonical gridded-dataset contract shared by every loader and diagnostic.
 
-Loaders (ERA5, EERIE) normalise their source into this shape; diagnostics
+Loaders (ERA5, EERIE, CMIP6) normalise their source into this shape; diagnostics
 accept only this shape and call :func:`validate_canonical` on entry. The
 contract is the seam that makes "run the same diagnostic on a different
 source" true.
@@ -38,7 +38,7 @@ VARIABLES: Final[dict[str, str]] = {
 }
 
 #: Accepted values of ``ds.attrs["source"]``.
-SOURCES: Final[frozenset[str]] = frozenset({"era5", "eerie", "synthetic"})
+SOURCES: Final[frozenset[str]] = frozenset({"era5", "eerie", "cmip6", "synthetic"})
 
 #: Standard gravity used to convert geopotential to geopotential height.
 G0: Final[float] = 9.80665

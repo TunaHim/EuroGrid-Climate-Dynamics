@@ -57,6 +57,23 @@ eerie:
     hist_time_range: ["1970-01-01T06", "2014-12-31T18"]  # verified 2026-11-29; starts 1970 despite the "hist-1950" name
     codecs: ["bytes", "zstd"]                      # verified 2026-11-29
 
+cmip6:
+  # verified 2026-11-29 in the Pangeo catalogue (https://storage.googleapis.com/cmip6/pangeo-cmip6.csv);
+  # read with eurogrid.data.cmip6. Zarr v2, consolidated, anonymous GCS.
+  model: "EC-Earth3"
+  member: "r1i1p1f1"
+  experiment: "historical"
+  table: "day"
+  store_template: "gs://cmip6/CMIP6/CMIP/EC-Earth-Consortium/EC-Earth3/historical/r1i1p1f1/day/{var}/gr/v20200310/"
+  proxy_level_pa: 100000
+  cache_dir: "data/cmip6"
+  verified:
+    grid: "gr: T255 regridded to 512 x 256 (0.703 deg lon, ~0.70 deg lat), lat ascending, lon 0 -> 359.3"
+    calendar: "proleptic_gregorian"
+    time_stamp: "12 UTC, cell_methods = time: mean"
+    plev_pa: [100000, 85000, 70000, 50000, 25000, 10000, 5000, 1000]
+    stored_chunks: {ua: [13, 8, 256, 512], va: [12, 8, 256, 512]}   # [time, plev, lat, lon]; global
+
 blocking:                 # Tibaldi & Molteni (1990)
   domain:                  # extra northern margin needed for the 80°N TM band;
     lat_min: 30.0          # 90W-90E so Atlantic and European sectors are not
