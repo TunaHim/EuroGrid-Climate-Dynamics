@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poster · How EuroGrid-Climate-Dynamics is built</title>
+<link rel="stylesheet" href="poster.css">
+<style>:root { --a1: #4a3aa7; --a1dark: #3a2c8a; --a1light: #b9b0f2; --a2: #2a78d6; --tint: #efedfb; }
+.d { --c: #2a78d6; } .x { --c: #1baf7a; } .q { --c: #eb6834; }
+.flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; }
+.flow .st { background: var(--tint); border-radius: 2mm; padding: 2.5mm 3mm; font-size: 11.5pt; line-height: 1.28; border-top: 1.2mm solid var(--c, var(--a1)); }
+.flow .st b { display: block; font-size: 13.5pt; color: var(--navy); margin-bottom: .6mm; }
+.flow .st i { display: block; font-style: normal; font-size: 10.5pt; color: var(--a1dark); margin-top: 1mm; font-family: ui-monospace, Consolas, monospace; }
+.flow .st.plan { background: #fff; border: 0.4mm dashed var(--line); border-top: 1.2mm dashed var(--muted); color: var(--ink2); }
+.prob { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+.prob div { background: var(--tint); border-radius: 2mm; padding: 2.2mm 3mm; font-size: 11pt; line-height: 1.28; }
+.prob div b { display: block; font-size: 12.5pt; color: var(--navy); margin-bottom: .5mm; }
+.prob div em { display: block; font-style: normal; font-size: 9.5pt; letter-spacing: .08em; text-transform: uppercase; color: var(--a1dark); font-weight: 600; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: var(--a1dark); }
+.callouts.c4 { grid-template-columns: repeat(4, 1fr); }
+table.t { font-size: 15pt; } body { font-size: 17pt; } .flow .st { font-size: 14pt; } .flow .st b { font-size: 16pt; } .flow .st i { font-size: 12.5pt; }
+.prob div { font-size: 14.5pt; } .prob div b { font-size: 15pt; } .prob div em { font-size: 11pt; }
+.step { font-size: 14.5pt; } .step b { font-size: 15pt; } .small { font-size: 15pt; } li { font-size: 16pt; }
+.co span { font-size: 12pt; } .co strong { font-size: 14pt; }
+.ok { color: #12805a; font-weight: 600; } .no { color: var(--muted); } .part { color: #b06b00; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <p class="kind">Research software engineering · Climate data pipelines</p>
+    <h1>From Public Climate Archives to an Energy Indicator
+      <span>A tested pipeline that reads reanalysis, two climate models and German grid data into one dataset contract</span></h1>
+    <p class="byline"><b>Himansu Kesari Pradhan</b> · independent research project, 2026 · github.com/TunaHim/EuroGrid-Climate-Dynamics</p>
+  </div>
+  <div class="qr"><img src="figures/qr.svg" alt="QR code to the GitHub repository"><small>Code, tests<br>and notebooks</small></div>
+</header>
+
+<div class="message">Four public sources are read lazily, checked against <b>one (time, lat, lon) contract</b> and cached once, so the
+<b>same diagnostics run unchanged</b> on ERA5, the EERIE model and a CMIP6 model. 86 tests run offline, with the network blocked, on every push.</div>
+
+<main>
+<div class="col">
+  <section>
+    <h2>At a glance</h2>
+    <div class="callouts c4">
+      <div class="co"><b>4</b><strong>live sources</strong><span>ARCO-ERA5, Pangeo CMIP6, EERIE (DKRZ), SMARD API</span></div>
+      <div class="co"><b>11</b><strong>modules</strong><span>about 2,250 lines of Python</span></div>
+      <div class="co"><b>86</b><strong>offline tests</strong><span>network blocked, all passing</span></div>
+      <div class="co"><b>6</b><strong>notebooks</strong><span>executed, read in order</span></div>
+    </div>
+  </section>
+  <section>
+    <h2>The pipeline</h2>
+    <div class="flow">
+      <div class="st d"><b>1 · Sources</b>ERA5 wind, solar, Z500 · EERIE 1000 hPa u, v, sp · CMIP6 daily ua, va · SMARD generation and capacity</div>
+      <div class="st d"><b>2 · Extract</b>open lazily, reject dates past a store's real end, fetch only overlapping weeks, retry with backoff<i>data/era5 · eerie · cmip6 · smard</i></div>
+      <div class="st"><b>3 · Normalise</b>dims (time, lat, lon), lat 90 → −90, lon −180 → 180, fixed names and units<i>contract.py</i></div>
+      <div class="st"><b>4 · Cache</b>local Zarr keyed on window, box and level; one Parquet file per SMARD week<i>data/*.py</i></div>
+      <div class="st x"><b>5 · Transform</b>power curve per cell, daily-mean u, v, 1° blocks, quantile map<i>transfer · resample · biasadjust</i></div>
+      <div class="st x"><b>6 · Diagnose</b>TM1990 blocking, Dunkelflaute events, model vs reanalysis<i>diagnostics/</i></div>
+    </div>
+    <p class="small" style="margin-top:2mm">Every loader exit is checked by one function. A source that breaks the contract fails loudly before any diagnostic runs.</p>
+  </section>
+  <section>
+    <h2>The dataset contract</h2>
+    <table class="t">
+      <tr><th>Grids</th><td>dims <code>(time, lat, lon)</code>; latitude descending; longitude rolled to −180…180; cropped to the Euro-Atlantic domain</td></tr>
+      <tr><th>Names, units</th><td><code>u100</code>, <code>ws100</code>, <code>z500</code>, <code>sp</code>, <code>ssrd</code>; accumulated J m⁻² converted to W m⁻²</td></tr>
+      <tr><th>Tables</th><td>tidy Polars frames: time (UTC), zone, variable, <code>value_mw</code></td></tr>
+      <tr><th>Why</th><td>a diagnostic written and validated on ERA5 runs unchanged on EERIE and CMIP6, which keeps the comparison like for like</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>How the code is layered</h2>
+    <div class="steps" style="--n:3">
+      <div class="step"><b>Data layer</b>era5 · smard · eerie · cmip6 · contract. The network call is passed in (<code>store=</code>, <code>fetch_json=</code>), so tests swap it for made-up data.</div>
+      <div class="step"><b>Science layer</b>transfer · diagnostics · resample · biasadjust. Functions that accept only the contract.</div>
+      <div class="step"><b>Configuration</b>one YAML file and six notebooks; plotting helpers shared in <code>plotting.py</code>.</div>
+    </div>
+  </section>
+  <section style="--c:#7a8396">
+    <h2 style="font-size:16pt">Packaging</h2>
+    <p class="small"><code>pyproject.toml</code> installable package with pinned ranges (xarray, Dask, zarr 2, gcsfs, Polars, cartopy); <code>environment.yml</code>
+      rebuilds the setup; domain, periods, dataset ids and thresholds live in <code>config/settings.yaml</code>, with a verification date on every store fact.</p>
+  </section>
+</div>
+
+<div class="col">
+  <section class="d">
+    <h2><small>Cloud data</small>Chunk layout decides what gets downloaded</h2>
+    <table class="t">
+      <tr><th>Store</th><th>Layout</th><th>What the pipeline does</th></tr>
+      <tr><td><b>ARCO-ERA5</b></td><td>1 hour × whole globe; Z500 with all 37 levels</td><td>Cut the box once and cache it. Z500 read every 6 h, which cuts transfer six-fold for a daily index.</td></tr>
+      <tr><td><b>EERIE gr025</b></td><td>Zarr v3, flattened 1,038,240-point grid, 6-hourly, no 100 m wind</td><td>The project pins zarr 2, so chunks are fetched over HTTP and decoded from each array's own metadata (bytes + zstd); checked once against zarr 3, exact match.</td></tr>
+      <tr><td><b>CMIP6 EC-Earth3</b></td><td>Zarr v2, 12–13 days × 8 levels × globe</td><td>3.4 GB transferred for a 33 MB cache. CF time decoded in-house (standard, noleap, 360-day); 0–360° longitudes rolled.</td></tr>
+      <tr><td><b>SMARD</b></td><td>one JSON file per week, filter and zone</td><td>Read the index first, fetch only overlapping weeks, cache each as Parquet.</td></tr>
+    </table>
+  </section>
+  <section class="q">
+    <h2><small>Fair comparison</small>Making model and reanalysis comparable</h2>
+    <ul>
+      <li><b>Time sampling:</b> ERA5 sampled at EERIE's 00/06/12/18 UTC instants; for CMIP6, all three built from daily-mean u and v. That alone lowers ERA5's mean wind CF from 0.33 to 0.28.</li>
+      <li><b>Vertical level:</b> EERIE has no 100 m wind, so 1000 hPa is a proxy. Cells where it lies below ground are flagged from <code>sp</code>, not masked: 62% onshore.</li>
+      <li><b>Grid:</b> a 4 × 4 cos-latitude block average gives the 0.25° vs 1° sensitivity test.</li>
+      <li><b>Bias adjustment:</b> fit and apply are separate pure functions, so a map fitted on some winters is tested on others.</li>
+    </ul>
+  </section>
+  <section class="x">
+    <h2><small>Same code, three sources</small>One diagnostic on ERA5, EERIE and EC-Earth3</h2>
+    <img class="fig" src="figures/era5_eerie_cmip6_wind_droughts.png" alt="Daily national wind CF distributions and drought durations for ERA5, EERIE and EC-Earth3">
+    <p class="cap">The wind-drought diagnostic validated on ERA5 and SMARD, run unchanged on all three after they pass the contract (notebook 06).</p>
+  </section>
+</div>
+
+<div class="col">
+  <section>
+    <h2>Problems the pipeline had to solve</h2>
+    <div class="prob">
+      <div><em>undocumented API</em><b>Capacity series</b>SMARD capacity filter ids found by matching yearly totals to known capacity (2024: 59.8 GW onshore).</div>
+      <div><em>missing ≠ zero</em><b>Inland offshore</b>a 404 for offshore wind in inland zones becomes an explicit zero; any other 404 stops the run.</div>
+      <div><em>units</em><b>Energy vs power</b>MWh per interval and accumulated J m⁻² converted to mean MW and W m⁻².</div>
+      <div><em>time</em><b>Time zones</b>weekly files start at local midnight and shift with daylight saving; all times converted to UTC, windows half-open.</div>
+      <div><em>reliability</em><b>Retries that stop</b>backoff on 429, 5xx and time-outs; give up at once on other client errors.</div>
+      <div><em>caching</em><b>No stale caches</b>cache keys hold window, box and stride; written to a temporary folder, then renamed.</div>
+    </div>
+  </section>
+  <section class="x">
+    <h2><small>Checks</small>Safeguards</h2>
+    <table class="t">
+      <tr><th>pytest, 86 tests</th><td>contract rules, SMARD week selection, caching, the EERIE v3 decoder on made-up compressed chunks, CMIP6 calendars, coarsening, quantile mapping, power curve, blocking and event counting</td></tr>
+      <tr><th>pytest-socket</th><td>no test can reach the internet, so results are the same anywhere</td></tr>
+      <tr><th>GitHub Actions</th><td>every push and pull request: install, ruff lint and format check, tests</td></tr>
+      <tr><th>Phase gates</th><td>each phase has a check it must pass before the next starts</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Where it stands</h2>
+    <table class="t">
+      <tr><td>Loaders, contract, CI · wind-to-power vs SMARD · blocking and Dunkelflaute on ERA5</td><td class="ok">done</td></tr>
+      <tr><td>EERIE and EC-Earth3 wind droughts, grid spacing, split-sample bias adjustment</td><td class="ok">done</td></tr>
+      <tr><td>EERIE blocking · ramp rates · dashboard · SSP2-4.5 projection</td><td class="no">not done</td></tr>
+    </table>
+  </section>
+  <section style="--c:#7a8396">
+    <h2 style="font-size:16pt">Known limits</h2>
+    <p class="small">Cloud stores are chunked over the whole globe, so a small domain still costs a global read (19 GB for EERIE, 3.4 GB for CMIP6).
+      The zarr 2 pin needs the in-house v3 decoder until the stack moves to zarr 3. Notebooks need the local caches to re-run; the tests do not.</p>
+  </section>
+  <section class="take">
+    <h2>Take-home</h2>
+    <ol>
+      <li>Checking each store's <b>chunk layout first</b> sets the real download cost and the caching design.</li>
+      <li>One <b>tested contract</b> turns "compare a model with reanalysis" into running the same code twice.</li>
+    </ol>
+  </section>
+</div>
+</main>
+
+<footer>
+  <span>Python · xarray · Dask · Zarr · gcsfs · Polars · pytest · ruff · GitHub Actions · MIT licence · Personal project, not peer-reviewed</span>
+  <span>Data: ERA5 (C3S, ARCO-ERA5) · Bundesnetzagentur | SMARD.de · EERIE consortium, DKRZ · EC-Earth Consortium, Pangeo CMIP6</span>
+</footer>
+</body>
+</html>

@@ -32,6 +32,16 @@ energy-forecasting system.
 
 **How it is built:** a one-page overview of the data pipeline (sources, dataset contract, caching, tests and CI) is in [`docs/engineering_overview.html`](docs/engineering_overview.html), published on GitHub Pages at https://tunahim.github.io/EuroGrid-Climate-Dynamics/engineering_overview.html. A longer status write-up is in [`docs/project-progress-report.md`](docs/project-progress-report.md).
 
+## Posters
+
+Two A1 posters: the scientific results, and the research software behind them.
+
+[![Scientific poster](posters/poster_science_preview.png)](posters/poster_science.pdf)
+
+[![Engineering poster](posters/poster_engineering_preview.png)](posters/poster_engineering.pdf)
+
+[Scientific poster (PDF)](posters/poster_science.pdf) · [Engineering poster (PDF)](posters/poster_engineering.pdf) · [Posters tab on the website](https://tunahim.github.io/EuroGrid-Climate-Dynamics/posters/)
+
 ## Current status
 
 | Part | Status | Where |

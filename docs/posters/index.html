@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posters · EuroGrid-Climate-Dynamics</title>
+<meta name="description" content="Two A1 posters as PDF: the scientific results (winter blocking, German wind droughts, EERIE and EC-Earth3 against ERA5, bias adjustment) and the research software behind them (data pipeline, dataset contract, tests).">
+<meta name="author" content="Himansu Kesari Pradhan">
+<link rel="canonical" href="https://tunahim.github.io/EuroGrid-Climate-Dynamics/posters/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Posters · EuroGrid-Climate-Dynamics">
+<meta property="og:description" content="Two A1 posters as PDF: the scientific results (winter blocking, German wind droughts, EERIE and EC-Earth3 against ERA5, bias adjustment) and the research software behind them (data pipeline, dataset contract, tests).">
+<meta property="og:url" content="https://tunahim.github.io/EuroGrid-Climate-Dynamics/posters/">
+<meta property="og:image" content="https://tunahim.github.io/EuroGrid-Climate-Dynamics/posters/poster_science_preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--line:#e1e0d9;--blue:#2a78d6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0d0d0d;--surface:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--line:#2c2c2a;--blue:#3987e5}}
+:root[data-theme="dark"]{--bg:#0d0d0d;--surface:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--line:#2c2c2a;--blue:#3987e5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 40px}
+h1{font-size:26px;margin:0 0 8px}
+a{color:var(--blue)}
+.lead{color:var(--ink2)}
+.sitenav{position:sticky;top:0;z-index:10;background:var(--surface,#fcfcfb);border-bottom:1px solid var(--line,#e1e0d9)}
+.sitenav div{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sitenav b{margin-right:8px;color:var(--ink,#0b0b0b)}
+.sitenav a{color:var(--ink2,#52514e);text-decoration:none}
+.sitenav a:hover,.sitenav a.here{color:var(--blue,#2a78d6)}
+.sitefoot{border-top:1px solid var(--line,#e1e0d9);margin-top:32px;background:var(--surface,#fcfcfb);color:var(--ink2,#52514e)}
+.sitefoot div.in{max-width:1100px;margin:0 auto;padding:18px 16px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 28px;font:13px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sitefoot b{display:block;color:var(--ink,#0b0b0b);margin-bottom:3px}
+.sitefoot a{color:var(--blue,#2a78d6)}
+.sitefoot p{margin:0}
+</style>
+</head><body>
+<!-- site:nav --><nav class="sitenav"><div><b>EuroGrid-Climate-Dynamics</b><a href="../engineering_overview.html">How it is built</a><a href="index.html" class="here">Posters</a><a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics/blob/main/docs/project-progress-report.md">Progress report</a><a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics/tree/main/notebooks">Notebooks</a><a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics">Code on GitHub</a></div></nav><!-- /site:nav -->
+<main>
+<h1>Posters</h1><p class="lead">Two complementary A1 posters summarise the project on one page each: one for the science, one for the research software behind it. Personal project, not peer-reviewed. Sources (HTML, CSS and figures): <a href="https://github.com/TunaHim/EuroGrid-Climate-Dynamics/tree/main/posters">posters/</a> on GitHub.</p>
+<div style="border:1px solid var(--line,#e1e0d9);border-radius:10px;padding:14px 16px;margin:0 0 18px;background:var(--surface,#fcfcfb)"><h2 style="margin:0 0 6px;font-size:19px">Scientific poster</h2><p style="margin:0 0 10px">Winter Blocking, Wind Droughts and Climate-Model Wind over Germany: ERA5 and SMARD as the reference, then the EERIE IFS-FESOM2 historical run and one CMIP6 model, with grid-spacing sensitivity and a split-sample test of quantile mapping. Key figures, numbers and limitations.</p><a href="poster_science.pdf"><img src="poster_science_preview.png" alt="Preview of the scientific poster" style="width:100%;height:auto;border:1px solid var(--line,#e1e0d9);border-radius:6px"></a><p style="margin:8px 0 0"><a href="poster_science.pdf"><b>Open the PDF</b></a> (A1 landscape, 0.6 MB)</p></div>
+<div style="border:1px solid var(--line,#e1e0d9);border-radius:10px;padding:14px 16px;margin:0 0 18px;background:var(--surface,#fcfcfb)"><h2 style="margin:0 0 6px;font-size:19px">Engineering poster</h2><p style="margin:0 0 10px">From Public Climate Archives to an Energy Indicator: four public data sources, one tested dataset contract, chunk-aware caching, like-for-like model comparison, problems solved and the safeguards (offline tests, CI).</p><a href="poster_engineering.pdf"><img src="poster_engineering_preview.png" alt="Preview of the engineering poster" style="width:100%;height:auto;border:1px solid var(--line,#e1e0d9);border-radius:6px"></a><p style="margin:8px 0 0"><a href="poster_engineering.pdf"><b>Open the PDF</b></a> (A1 landscape, 0.3 MB)</p></div>
+</main>
+</body></html>
