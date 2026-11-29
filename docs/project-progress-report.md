@@ -1,341 +1,155 @@
-# EuroGrid-Climate-Dynamics: Progress Report
-
-**Purpose:** document what has been built, what the current notebooks show, what
-is scientifically established so far, and what remains to be done.
-
-## 1. Project goal
-
-The project evaluates whether the EERIE `IFS-FESOM2` climate model reproduces
-historical Euro-Atlantic atmospheric blocking and renewable-energy weather
-patterns.
-
-The evidence chain is intended to be:
-
-1. Use ERA5 reanalysis as the historical meteorological benchmark.
-2. Use SMARD observations as the German renewable-generation benchmark.
-3. Validate wind-to-generation calculations against observed generation.
-4. Test blocking, wind-drought, and ramp-rate diagnostics on the historical
-   benchmark.
-5. Apply the same diagnostics to EERIE historical simulations.
-6. Only then interpret future projections, together with the model's historical
-   bias.
-
-This project does **not** claim that ocean coupling causes blocking persistence.
-It evaluates model behaviour against observations and reanalysis.
-
-## 2. What has been completed
-
-### Phase 00 — project foundation
-
-Completed:
-
-- Repository structure and configuration.
-- A common dataset contract for `(time, latitude, longitude)` data.
-- Offline tests and continuous integration.
-- Configuration for domains, periods, datasets, and diagnostic parameters.
-- Ruff formatting/linting setup.
-
-The tests are designed to run without downloading data or requiring network
-access.
-
-### Phase 01 — SMARD observations
-
-Completed:
-
-- SMARD client for German renewable-generation data.
-- Installed-capacity data by German transmission-system operator (TSO) zone.
-- Wind onshore, wind offshore, and solar categories.
-- Local parquet caching and offline fixtures.
-- Initial data coverage for January 2023 and November–December 2024.
-
-Important limitation: SMARD provides zonal aggregates, not plant-level
-coordinates. The exploratory capacity maps therefore use approximate zone
-locations, not the locations of individual power plants.
-
-### Phase 02 — ERA5 reanalysis loader
-
-Completed:
-
-- ERA5 loading from the public ARCO-ERA5 stores.
-- Hourly 100 m eastward and northward wind components.
-- Derived 100 m wind speed:
-
-  \[
-  \mathrm{ws100}=\sqrt{u100^2+v100^2}.
-  \]
-
-- Surface pressure.
-- 500 hPa geopotential height (`Z500`) from the pressure-level store.
-- Spatial cropping to the project domain.
-- Local Zarr caching.
-- Coordinate normalization to the project contract.
-
-The ERA5 domain used for the blocking work reaches approximately 30–85°N and
-40°W–40°E. The northern edge is deliberately extended to 85°N because the
-standard blocking calculation samples around 80°N.
-
-### Phase 03 — wind-to-generation transfer
-
-Completed:
-
-- A first wind-to-generation transfer model.
-- Fleet proxy boxes for onshore and offshore wind.
-- Cosine-latitude-weighted spatial averaging.
-- Comparison with SMARD generation observations.
-- Validation notebook with timing and correlation diagnostics.
-
-The initial model captures the timing of onshore generation reasonably well.
-Offshore performance is weaker because a generic wind curve and simple spatial
-box cannot represent the actual fleet mix, turbine availability, curtailment,
-or grid constraints.
-
-This is a useful baseline, not a final production model.
-
-### Phase 04 — ERA5 blocking diagnostics
-
-Completed:
-
-- TM1990/Tibaldi–Molteni-style blocking detector.
-- Local meridional height-gradient test.
-- Requirement for a connected longitude sector at least 20° wide.
-- Persistence calculation using a five-day threshold.
-- Five complete December–February pilot winters:
-  - 2020–21
-  - 2021–22
-  - 2022–23
-  - 2023–24
-  - 2024–25
-- Z500-only local caches for those five winters.
-- Spatial teaching figures showing:
-  - the Z500 field;
-  - the 40°N, 60°N, and 80°N sampling bands;
-  - candidate longitudes;
-  - sector-qualified longitudes;
-  - longitude–time evolution;
-  - persistent detections.
-
-The detector is intentionally presented as a sequence:
-
-1. Does the pressure-height pattern look like blocking?
-2. Does it cover a connected longitude sector rather than one isolated grid
-   cell?
-3. Does it last at least five days, long enough to matter for persistent
-   renewable-weather conditions?
-
-### Historical ERA5 renewable-weather benchmark — completed
-
-The five blocking winters now also have complete December–February hourly 100 m
-wind coverage in the same canonical ERA5 Zarr workflow:
-
-- 2020–21;
-- 2021–22;
-- 2022–23;
-- 2023–24;
-- 2024–25.
-
-The offshore-box calculation uses 53.5–56°N and 3–8.5°E, with cosine-latitude
-weighting. The benchmark notebook now includes:
-
-- December, January, and February mean wind speed for every winter;
-- anomalies relative to the five-winter mean for each calendar month;
-- hourly wind-speed distributions by winter and month;
-- sector-qualified versus non-sector-qualified blocking-time comparisons;
-- persistent (at least five days) versus non-persistent comparisons;
-- blocking-episode duration and mean offshore-box wind-speed summaries.
-
-These are association diagnostics. They ask whether blocking-labelled periods
-co-occurred with different wind-resource conditions; they do not establish that
-blocking caused those conditions.
-
-## 3. Current notebooks
-
-### `01_eda.ipynb` — initial data review
-
-This notebook checks what was downloaded and whether it looks physically and
-technically plausible.
-
-It includes:
-
-- variable inventory;
-- sources, units, dimensions, and spatial coverage;
-- ERA5 wind-speed maps and distributions;
-- pressure and Z500 checks;
-- temporal coverage and missing-value checks;
-- SMARD generation and installed-capacity checks;
-- approximate zonal capacity maps;
-- explanations of geopotential height, temporal resolution, and weighting;
-- explicit documentation that the current ERA5 download now includes `ssrd`;
-  this is a surface-resource input, not a definitive photovoltaic-generation
-  or GHI product.
-
-### `04_era5_dunkelflaute_benchmark.ipynb` — historical wind-plus-solar benchmark
-
-This separate notebook is the current scientific workbench for the next
-historical step. It explains the weather-resource proxy, event definitions,
-SMARD comparison, missingness, threshold sensitivity, and blocking overlap in
-plain language. The five winters remain a pilot sample rather than a
-multi-decadal climatology.
-
-### `03_transfer_validation.ipynb` — wind-to-generation validation
-
-This notebook compares the first modelled renewable-generation proxy with
-SMARD observations. It is used to understand what the simple transfer function
-captures and where it is biased.
-
-### `02_era5_blocking_diagnostics.ipynb` — teaching notebook
-
-This notebook introduces the blocking calculation step by step:
-
-- what geopotential height means;
-- why Z500 is useful for describing large-scale circulation;
-- how the 40°N–60°N–80°N pattern is evaluated;
-- a worked numerical example;
-- a visual explanation of the sampling bands;
-- the first ERA5 blocking result;
-- what the result can and cannot establish.
-
-### `03_era5_blocking_benchmark.ipynb` — five-winter benchmark
-
-This notebook applies the same detector to five complete winters. It contains:
-
-- cache and coverage checks;
-- readable winter-by-winter summary tables;
-- intermediate candidate → sector → persistence figures;
-- a Z500 spatial map with detector masks;
-- a longitude–time heatmap;
-- pooled longitude-frequency plots;
-- winter-to-winter comparison;
-- a separate offshore-box wind-resource check.
-
-The offshore wind section now uses complete December–February wind coverage
-for all five blocking winters through the same loader and cache format. The raw
-Zarr caches remain local data products and are not committed to Git.
-
-## 4. What the current results mean
-
-The five-winter blocking analysis is a pilot benchmark, not a final
-climatology. It demonstrates that:
-
-- the ERA5 Z500 data are available for the selected winters;
-- the detector runs consistently over all five windows;
-- isolated local pressure patterns are filtered before being called spatially
-  extended blocking;
-- persistence is a separate time-based test;
-- the detected longitude extent varies substantially between events and
-  winters.
-
-The results do **not** yet establish:
-
-- a robust multi-decadal blocking climatology;
-- a causal relationship between blocking and renewable generation;
-- that EERIE reproduces blocking;
-- future changes in blocking or Dunkelflaute events;
-- a complete relationship between offshore wind speed and German offshore
-  generation.
-
-Those claims require the next stages of the project.
-
-## 5. Data currently available
-
-### ERA5
-
-Available in local caches:
-
-- hourly 100 m wind components and derived wind speed for selected windows;
-- surface pressure for selected windows;
-- six-hourly Z500 for the five blocking benchmark winters;
-- local Zarr cache files under `data/era5/`.
-
-### SMARD
-
-Available:
-
-- renewable generation observations;
-- installed capacity by TSO zone;
-- wind onshore, wind offshore, and solar categories;
-- parquet caches for the currently downloaded windows.
-
-### Not yet available
-
-- EERIE historical data;
-- EERIE future data;
-- plant-level MaStR locations;
-- ramp-rate and sampling-aliasing results.
-
-## 6. Quality checks completed
-
-The current branch has been checked with:
-
-- notebook execution with zero cell errors;
-- Ruff linting;
-- Ruff format checking;
-- the offline pytest suite;
-- `git diff --check`;
-- pull-request CI.
-
-The latest local test suite contains 36 passing tests. The benchmark notebook
-has been executed successfully after the latest repair.
-
-### Historical ERA5 solar and Dunkelflaute benchmark — completed locally
-
-The canonical ERA5 loader now includes `surface_solar_radiation_downwards`
-(`ssrd`). ARCO provides this field as hourly accumulated energy in J m⁻²;
-the loader clips tiny negative nighttime round-off values and converts it to
-hourly mean downward shortwave irradiance in W m⁻². It remains named `ssrd`
-rather than being presented as definitive plant-level GHI.
-
-The separate `04_era5_dunkelflaute_benchmark.ipynb` notebook now derives
-cosine-weighted wind and solar-resource series, constructs transparent
-capacity-factor-like weather indices, sweeps thresholds and durations,
-compares the ERA5 proxy with SMARD, and checks overlap with persistent TM1990
-blocking labels. These are association and historical-validation diagnostics,
-not causal attribution.
-
-## 7. Recommended next steps
-
-### Next step 1 — review and refine the historical Dunkelflaute benchmark
-
-Review the separate solar benchmark notebook, especially the proxy definition,
-threshold and duration sensitivity, and differences from SMARD. Only after
-these historical limitations are understood should the definitions be fixed
-for model evaluation.
-
-### Next step 2 — add EERIE historical evaluation
-
-Define and test the EERIE loader against the same canonical data contract.
-Compare EERIE historical blocking and renewable-weather statistics with ERA5
-before using any future projection.
-
-The EERIE comparison must report model bias first. Future changes should only be
-interpreted together with that historical bias.
-
-## 8. How to view the project online
-
-The repository can be browsed like a normal cloud folder on GitHub:
+# EuroGrid-Climate-Dynamics: progress report
+
+What has been built, what the notebooks show, what is established so far and
+what is still open. Updated 29 November 2026. Independent personal project,
+not peer-reviewed.
+
+## 1. Goal
+
+The project asks whether climate models reproduce the winter weather that
+matters for the German power system: Euro-Atlantic blocking and periods of
+low wind and solar output. The order of work is fixed:
+
+1. ERA5 reanalysis as the meteorological reference.
+2. SMARD grid-operator data as the generation reference.
+3. Validate the wind-to-power step against SMARD.
+4. Build and test blocking and renewable-drought diagnostics on ERA5 and SMARD.
+5. Run the same diagnostics on historical model output and report the bias.
+6. Only then look at future projections, always next to that historical bias.
+
+Steps 1–4 are done. Step 5 is done for wind droughts but not for blocking.
+Step 6 has not started.
+
+The project does **not** claim that ocean coupling causes or controls blocking
+persistence. That would need a coupled-vs-uncoupled experiment pair.
+
+## 2. Status
+
+| Part | Status | Notebook or code |
+|---|---|---|
+| Dataset contract, loaders, caching, offline tests, CI | done | `src/eurogrid/`, `tests/` |
+| SMARD generation and installed capacity by TSO zone | done | `data/smard.py`, notebook 01 |
+| ERA5 100 m wind, surface pressure, `ssrd`, Z500 | done | `data/era5.py`, notebook 01 |
+| Wind-to-power transfer, validated against SMARD | done | notebook 02 |
+| TM1990 blocking, five ERA5 winters | done | notebook 03 |
+| Dunkelflaute (wind + solar), ERA5 vs SMARD, overlap with blocking | done | notebook 04 |
+| EERIE historical wind droughts, raw and with quantile mapping | done | `data/eerie.py`, `biasadjust.py`, notebook 05 |
+| One CMIP6 model (EC-Earth3) and 0.25° vs 1° grid-spacing sensitivity | done | `data/cmip6.py`, `resample.py`, notebook 06 |
+| EERIE blocking | not done | |
+| Ramp rates and 6-hourly sampling aliasing | not done | |
+| Dashboard | not done | |
+| SSP2-4.5 projection | not done | |
+
+## 3. What each notebook shows
+
+**01 Data.** What was downloaded from ERA5 and SMARD, the domain and fleet
+boxes, coverage and quality checks. SMARD gives zone totals, not plant
+locations, so the capacity maps use approximate zone positions.
+
+**02 Wind to power.** ERA5 100 m wind through one generic power curve,
+averaged over fleet boxes, against SMARD. Onshore correlation is 0.90–0.94
+(January 2023). Adding a Baltic box raises 50Hertz offshore correlation to
+0.79–0.83. Most capacity-factor biases are within ±0.06; TenneT offshore is
+over-predicted (+0.18 in Nov–Dec 2024).
+
+**03 Blocking.** The TM1990 index on daily Z500 over five DJF winters
+(2020/21–2024/25), with a 20° sector test and a five-day persistence test.
+Blocked days peak over the Atlantic–European sector, the same shape as
+published climatologies but not the same amplitude. The persistent
+blocked-day share ranges from 1.4% (2021–22) to 6.5% (2022–23).
+
+**04 Dunkelflaute.** A capacity-weighted national index (solar, onshore,
+North Sea and Baltic offshore, Dec 2024 SMARD weights). The daily ERA5 index
+tracks SMARD with correlation 0.96–0.98. At capacity factor < 0.1 for ≥ 48 h
+there are 30 ERA5 and 31 SMARD events, 28 of them matched. On days with a
+persistent European block, 47% of days are below 0.1, against 26% of all
+winter days.
+
+**05 EERIE historical wind.** EERIE IFS-FESOM2-SR, 0.25° regridded output,
+1000 hPa wind as a 100 m proxy, 6-hourly, DJF 2009/10–2013/14, wind only. The
+1000 hPa level is below ground in 62% of onshore cell-time steps (North Sea
+26%, Baltic 24%), so onshore differences mix model bias with extrapolation.
+Offshore, raw EERIE is close to ERA5 (North Sea 0.61 vs 0.58, Baltic 0.45 vs
+0.45). Monthly per-cell quantile mapping, fitted on three winters, matches
+ERA5 in those winters but overshoots in the two held-out winters (mean
+capacity factor 0.38 vs 0.29; drought events per winter 0.5 vs 3.5 for ERA5
+and 3.0 for raw EERIE).
+
+**06 CMIP6 and grid spacing.** EC-Earth3 `r1i1p1f1` daily 1000 hPa wind
+(~0.7°) against EERIE and ERA5 over the same winters, all built from
+daily-mean wind components. Mean national wind capacity factor is 0.28 (ERA5),
+0.22 (EERIE) and 0.25 (EC-Earth3); drought events per winter are 5.0, 6.4 and
+5.4. Using daily-mean components alone lowers ERA5's mean from 0.33 to 0.28.
+Block-averaging ERA5 and EERIE from 0.25° to 1° lowers the mean by about 0.03
+and adds 0.8 and 0.6 events per winter. This is sensitivity to output grid
+spacing, not a test of model resolution.
+
+## 4. What is established, and what is not
+
+Established, within the limits above:
+
+- the ERA5-based national index reproduces SMARD's daily variability and most
+  of its drought events over five winters;
+- the blocking detector runs consistently and gives the expected longitude
+  shape;
+- drought days in ERA5 coincide with a positive Z500 anomaly over the
+  northern North Sea and a negative one to the south;
+- the same wind-drought statistics can be computed on EERIE and EC-Earth3, and
+  their differences from ERA5 are reported.
+
+Not established:
+
+- a multi-decadal blocking or drought climatology (five winters are a pilot);
+- that blocking causes droughts (association only, no significance test);
+- that any model is better than another, or any benefit of higher resolution
+  (one member per model, five free-running winters, regridded output);
+- an estimate of actual wind-farm generation from the 1000 hPa proxy (it is an
+  indicative weather-resource calculation);
+- whether EERIE reproduces blocking;
+- any future change.
+
+## 5. Data held locally
+
+Not committed to Git; every cache is rebuilt by the loaders.
+
+- ERA5: hourly 100 m wind, `sp`, `ssrd` and 6-hourly Z500 for DJF
+  2020/21–2024/25; 6-hourly 100 m wind for DJF 2009/10–2013/14.
+- SMARD: weekly generation and installed-capacity files as Parquet.
+- EERIE: 1000 hPa `u`, `v` and `sp`, DJF 2009/10–2013/14 (about 19 GB
+  transferred for a small cropped cache).
+- CMIP6 EC-Earth3: daily 1000 hPa `ua`, `va`, DJF 2009/10–2013/14 (3.4 GB
+  transferred, 33 MB cached).
+
+Not available: EERIE Z500 and future-scenario output, plant-level MaStR
+locations.
+
+## 6. Checks
+
+86 offline tests (network blocked), `ruff check`, `ruff format --check` and
+CI on every push. Notebooks 01–06 run top to bottom with no errors, and the
+key results in 05 and 06 are printed from computed values.
+
+## 7. Next steps
+
+1. EERIE blocking: load EERIE Z500 and run the TM1990 detector against ERA5
+   over the same winters.
+2. Ramp rates from hourly ERA5 and SMARD, and how much 6-hourly sampling
+   misses.
+3. If native-resolution EERIE output is used later, separate grid effects from
+   model configuration, sampling frequency and ensemble size before reading
+   any difference as a resolution effect.
+4. A projection only after 1, with the historical bias attached.
+
+## 8. Where to read it
 
 - Repository: <https://github.com/TunaHim/EuroGrid-Climate-Dynamics>
-- All notebooks: <https://github.com/TunaHim/EuroGrid-Climate-Dynamics/tree/main/notebooks>
-- Configuration: <https://github.com/TunaHim/EuroGrid-Climate-Dynamics/tree/main/config>
+- Notebooks (GitHub renders the outputs): <https://github.com/TunaHim/EuroGrid-Climate-Dynamics/tree/main/notebooks>
+- Engineering overview: <https://tunahim.github.io/EuroGrid-Climate-Dynamics/engineering_overview.html>
 - Source code: <https://github.com/TunaHim/EuroGrid-Climate-Dynamics/tree/main/src>
 - Tests: <https://github.com/TunaHim/EuroGrid-Climate-Dynamics/tree/main/tests>
 
-The notebooks were rebuilt into a four-notebook reading path (about 30
-minutes) on branch `notebooks/climate-reader`. For a rendered, read-only
-view, use nbviewer:
+## 9. In one sentence
 
-- <https://nbviewer.org/github/TunaHim/EuroGrid-Climate-Dynamics/blob/notebooks/climate-reader/notebooks/01_data.ipynb>
-- <https://nbviewer.org/github/TunaHim/EuroGrid-Climate-Dynamics/blob/notebooks/climate-reader/notebooks/02_wind_to_power.ipynb>
-- <https://nbviewer.org/github/TunaHim/EuroGrid-Climate-Dynamics/blob/notebooks/climate-reader/notebooks/03_blocking.ipynb>
-- <https://nbviewer.org/github/TunaHim/EuroGrid-Climate-Dynamics/blob/notebooks/climate-reader/notebooks/04_dunkelflaute.ipynb>
-
-GitHub is best for browsing folders and source files. Nbviewer is best for
-reading executed notebook outputs. The temporary JupyterLab preview is best
-when cells need to be rerun interactively, but it stops when the Devin VM
-sleeps.
-
-## 9. Current project status in one sentence
-
-The project has a tested ERA5/SMARD foundation, a validated first
-wind-to-generation baseline, complete five-winter wind coverage, and a local
-historical wind-plus-solar benchmark; the next scientific work is to review
-that benchmark before evaluating historical EERIE behaviour.
+The ERA5/SMARD reference is built and validated, and the same wind-drought
+diagnostics have been run on EERIE historical and one CMIP6 model; EERIE
+blocking, ramp rates, the dashboard and any projection are still to do.
