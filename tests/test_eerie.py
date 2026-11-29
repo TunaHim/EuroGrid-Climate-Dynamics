@@ -176,6 +176,7 @@ def test_load_eerie_reuses_cache(tmp_path):
     assert empty.requests == []
     np.testing.assert_array_equal(again["ws100"].values, first["ws100"].values)
     assert len(list(tmp_path.glob("eerie_*.zarr"))) == 1
+    assert not list(tmp_path.glob("*.tmp"))
 
 
 def test_load_eerie_rejects_wrong_units_and_empty_window(tmp_path):
