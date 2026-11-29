@@ -26,6 +26,8 @@ afterwards.
 from __future__ import annotations
 
 import logging
+import shutil
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Final
@@ -115,13 +117,23 @@ def load_era5(
     cache_dir: str | Path = "data/era5",
     z500_stride_hours: int = 6,
     store: xr.Dataset | None = None,
+    wind_only_stride_hours: int | None = None,
 ) -> xr.Dataset:
     """Canonical ERA5 dataset for ``[start, end)`` over a lat/lon box, cached as local Zarr.
 
     ``store`` lets tests inject an in-memory stand-in for the ARCO dataset.
     The cache key covers window, box and stride, so a different request never
     reads a stale file.
+
+    ``wind_only_stride_hours=6`` returns only ``u100``, ``v100`` and ``ws100``
+    at 00/06/12/18 UTC (hours divisible by the stride), with no ``sp``,
+    ``ssrd`` or ``z500``; only those chunks are transferred. Used to match
+    EERIE's 6-hourly instants. The default (``None``) is unchanged.
     """
+    if wind_only_stride_hours is not None:
+        return _load_era5_wind(
+            start, end, lat_min, lat_max, lon_min, lon_max, Path(cache_dir), wind_only_stride_hours, store
+        )
     cache_dir = Path(cache_dir)
     key = (
         f"era5_{start:%Y%m%dT%H}_{end:%Y%m%dT%H}"
@@ -153,6 +165,67 @@ def load_era5(
         ds[var].encoding = {}  # otherwise the store's (1, 721, 1440) chunking is carried over
     ds.to_zarr(path, mode="w", consolidated=True)
     return _validate(xr.open_zarr(path, consolidated=True))
+
+
+def _load_era5_wind(
+    start: datetime,
+    end: datetime,
+    lat_min: float,
+    lat_max: float,
+    lon_min: float,
+    lon_max: float,
+    cache_dir: Path,
+    stride_hours: int,
+    store: xr.Dataset | None,
+) -> xr.Dataset:
+    if 24 % stride_hours:
+        raise ValueError("wind_only_stride_hours must divide 24")
+    key = (
+        f"era5_wind{stride_hours}h_{start:%Y%m%dT%H}_{end:%Y%m%dT%H}"
+        f"_lat{lat_min:g}_{lat_max:g}_lon{lon_min:g}_{lon_max:g}.zarr"
+    )
+    path = cache_dir / key
+    if path.exists():
+        log.info("era5 wind cache hit %s", path)
+        return validate_canonical(xr.open_zarr(path, consolidated=True))
+
+    raw = store if store is not None else open_arco_era5()
+    _check_time_window(raw, start, end)
+    wind = {k: v for k, v in SINGLE_LEVEL.items() if v in ("u100", "v100")}
+    raw = raw[list(wind)].sel(time=slice(start, end))
+    raw = raw.sel(time=(raw.time < np.datetime64(end)) & (raw.time.dt.hour % stride_hours == 0))
+    if raw.sizes["time"] == 0:
+        raise ValueError(f"no ERA5 timesteps in [{start}, {end})")
+    raw = raw.rename({"latitude": "lat", "longitude": "lon"})
+    ds = xr.Dataset({dst: raw[src].transpose("time", "lat", "lon") for src, dst in wind.items()})
+    ds["ws100"] = np.hypot(ds["u100"], ds["v100"])
+    for v in ds.data_vars:
+        ds[v].attrs = {"units": "m s-1", "long_name": f"{v} at 100 m", "stride_hours": stride_hours}
+    ds.attrs = {"source": "era5", "store": "injected" if store is not None else ARCO_ERA5_URL}
+    ds = subset_domain(roll_longitude(ds), lat_min, lat_max, lon_min, lon_max)
+    validate_canonical(ds)
+
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    log.info("era5 fetching %d %d-hourly wind steps -> %s", ds.sizes["time"], stride_hours, path)
+    ds = ds.chunk({"time": 24})
+    for var in ds.variables:
+        ds[var].encoding = {}
+    _write_atomic(ds, path)
+    return validate_canonical(xr.open_zarr(path, consolidated=True))
+
+
+def _write_atomic(ds: xr.Dataset, path: Path) -> None:
+    """Write to a private temp store, then rename, so an interrupted run never leaves ``path``."""
+    tmp = Path(tempfile.mkdtemp(prefix=f"{path.name}.", suffix=".tmp", dir=path.parent))
+    try:
+        ds.to_zarr(tmp, mode="w", consolidated=True)
+        try:
+            tmp.rename(path)
+        except OSError:
+            if not path.exists():
+                raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def load_era5_z500(
