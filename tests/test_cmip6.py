@@ -133,3 +133,11 @@ def test_decode_hours_units_and_rejects_unknown():
     with pytest.raises(ValueError, match="units"):
         decode_cf_time(np.array([0.0]), "months since 2000-01-01", "standard")
 
+
+def test_cache_rejects_other_store_and_partial_days(tmp_path):
+    s, e = datetime(2009, 12, 27), datetime(2010, 1, 1)
+    load_cmip6_wind(s, e, **BOX, cache_dir=tmp_path, store_template=TEMPLATE, open_store=opener())
+    with pytest.raises(ValueError, match="use another label"):
+        load_cmip6_wind(s, e, **BOX, cache_dir=tmp_path, store_template=TEMPLATE.replace("fake", "other"))
+    with pytest.raises(ValueError, match="whole days"):
+        load_cmip6_wind(datetime(2009, 12, 27, 12), e, **BOX, cache_dir=tmp_path, store_template=TEMPLATE)

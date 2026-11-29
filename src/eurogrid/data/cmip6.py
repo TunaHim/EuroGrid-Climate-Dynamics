@@ -134,6 +134,8 @@ def load_cmip6_wind(
     ``store_template`` contains ``{var}``, filled with ``ua`` and ``va``.
     ``open_store`` lets tests inject in-memory datasets.
     """
+    if any((t.hour, t.minute, t.second, t.microsecond) != (0, 0, 0, 0) for t in (start, end)):
+        raise ValueError("start and end must be whole days (00 UTC); the cache key holds dates only")
     cache_dir = Path(cache_dir)
     key = (
         f"cmip6_{label}_{start:%Y%m%d}_{end:%Y%m%d}"
@@ -142,7 +144,10 @@ def load_cmip6_wind(
     path = cache_dir / key
     if path.exists():
         log.info("cmip6 cache hit %s", path)
-        return validate_canonical(xr.open_zarr(path, consolidated=True))
+        cached = validate_canonical(xr.open_zarr(path, consolidated=True))
+        if cached.attrs.get("store_ua") != store_template.format(var="ua"):
+            raise ValueError(f"{path} was built from {cached.attrs.get('store_ua')!r}; use another label")
+        return cached
     if start >= end:
         raise ValueError("start must be before end")
 
