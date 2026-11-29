@@ -50,6 +50,14 @@ def test_rejects_bad_inputs():
         fit_quantile_map(np.zeros((10, 2)), np.zeros((10, 3)), Q)
     with pytest.raises(ValueError, match="quantiles"):
         fit_quantile_map(np.zeros((10, 2)), np.zeros((10, 2)), np.array([0.5, 0.2]))
+    with pytest.raises(ValueError, match="at least one time step"):
+        fit_quantile_map(np.zeros((0, 2)), np.zeros((10, 2)), Q)
     m = fit_quantile_map(np.zeros((10, 2)), np.zeros((10, 2)), Q)
     with pytest.raises(ValueError, match="cell shape"):
         apply_quantile_map(m, np.zeros((10, 3)))
+
+
+def test_empty_input_and_tied_model_quantiles():
+    m = fit_quantile_map(np.full((50, 1), 5.0), np.arange(50.0)[:, None], Q)
+    np.testing.assert_allclose(apply_quantile_map(m, np.array([[5.0]])), [[np.mean(m.obs[:, 0])]])
+    assert apply_quantile_map(m, np.zeros((0, 1))).shape == (0, 1)

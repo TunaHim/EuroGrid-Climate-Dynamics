@@ -41,6 +41,8 @@ def fit_quantile_map(model: np.ndarray, obs: np.ndarray, quantiles: np.ndarray) 
         raise ValueError(f"cell shapes differ: model {model.shape[1:]} vs obs {obs.shape[1:]}")
     if q.ndim != 1 or q.size < 2 or np.any(np.diff(q) <= 0) or q[0] < 0 or q[-1] > 1:
         raise ValueError("quantiles must be a strictly increasing 1-D array in [0, 1] with >= 2 values")
+    if model.shape[0] == 0 or obs.shape[0] == 0:
+        raise ValueError("model and obs need at least one time step to fit")
     return QuantileMap(q, np.nanquantile(model, q, axis=0), np.nanquantile(obs, q, axis=0))
 
 
@@ -49,16 +51,21 @@ def apply_quantile_map(mapping: QuantileMap, model: np.ndarray) -> np.ndarray:
 
     Linear interpolation between fitted quantiles; constant beyond the fitted
     range. Monotonic non-decreasing in each cell. NaN in gives NaN out.
+    Tied model quantiles (e.g. a constant cell) map to the mean of their
+    observed quantiles, not to the last one.
     """
     model = np.asarray(model, float)
     cells = mapping.model.shape[1:]
     if model.shape[1:] != cells:
         raise ValueError(f"cell shape {model.shape[1:]} does not match the fitted map {cells}")
-    x = model.reshape(model.shape[0], -1)
-    mq = mapping.model.reshape(mapping.quantiles.size, -1)
-    oq = mapping.obs.reshape(mapping.quantiles.size, -1)
+    n_cells = int(np.prod(cells))
+    x = model.reshape(model.shape[0], n_cells)
+    mq = mapping.model.reshape(mapping.quantiles.size, n_cells)
+    oq = mapping.obs.reshape(mapping.quantiles.size, n_cells)
     out = np.empty_like(x)
-    for j in range(x.shape[1]):
-        out[:, j] = np.interp(x[:, j], mq[:, j], oq[:, j])
+    for j in range(n_cells):
+        knots, inv = np.unique(mq[:, j], return_inverse=True)
+        values = np.bincount(inv, weights=oq[:, j]) / np.bincount(inv)
+        out[:, j] = np.interp(x[:, j], knots, values)
     out[np.isnan(x)] = np.nan
     return out.reshape(model.shape)
