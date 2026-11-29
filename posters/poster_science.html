@@ -18,8 +18,8 @@
   <div class="qr"><img src="figures/qr.svg" alt="QR code to the GitHub repository"><small>Code, notebooks<br>and README</small></div>
 </header>
 
-<div class="message">The ERA5 drought index tracks German grid data closely (<b>r = 0.96–0.98</b>), and droughts come with a ridge over the North Sea.
-Raw EERIE wind has more droughts than ERA5 over five winters (6.4 vs 5.0 per winter), and <b>quantile mapping fitted on three winters removed most droughts</b> in the winters it was tested on.</div>
+<div class="message">The ERA5 drought index tracks German grid data closely (<b>r = 0.96–0.98</b>), and Dunkelflaute days are associated with a ridge over the North Sea.
+Over five winters, raw EERIE wind has more droughts than ERA5 (6.4 vs 5.0 per winter), and <b>quantile mapping fitted on three winters substantially reduced drought counts</b> in the two held-out winters (0.5 vs 3.5 in ERA5).</div>
 
 <main>
 <div class="col">
@@ -64,20 +64,20 @@ Raw EERIE wind has more droughts than ERA5 over five winters (6.4 vs 5.0 per win
   <section class="r">
     <h2><small>Reference</small>Blocking frequency by longitude</h2>
     <img class="fig" src="figures/blocking_frequency_longitude.png" alt="Blocked-day frequency per longitude for five DJF winters">
-    <p class="cap">Blocked-day frequency per longitude, five ERA5 winters (thin) and their mean (thick).</p>
+    <p class="cap">Blocked-day frequency per longitude, ERA5, DJF 2020/21–2024/25: each winter (thin) and the mean (thick).</p>
     <div class="find">Blocking peaks over the Atlantic–European sector (about <b>14%</b> near 0–10° E), the shape of published climatologies.
       The persistent share varies from 1.4% to 6.5% between winters: five winters are not a climatology.</div>
   </section>
   <section class="r">
     <h2><small>Reference</small>Circulation during renewable droughts</h2>
     <img class="fig" src="figures/dunkelflaute_z500_composite.png" alt="Z500 anomaly composite on Dunkelflaute days" style="width:86%;margin:1.5mm auto">
-    <p class="cap">Z500 anomaly averaged over all days inside ERA5 Dunkelflaute events (wind + solar), five winters.</p>
+    <p class="cap">Z500 anomaly averaged over all days inside ERA5 Dunkelflaute events (wind + solar), DJF 2020/21–2024/25.</p>
     <div class="callouts">
       <div class="co"><b>30 / 31</b><strong>droughts, ERA5 / SMARD</strong><span>28 matched; daily index r = 0.96–0.98</span></div>
       <div class="co"><b>+97 m</b><strong>ridge near Shetland</strong><span>and −55 m near Sardinia on drought days</span></div>
       <div class="co"><b>47% vs 26%</b><strong>low-CF days</strong><span>on persistent-block days vs all winter days</span></div>
     </div>
-    <div class="find">Droughts come with high pressure over the northern North Sea. This is an association in a small sample, not proof that blocking causes droughts.</div>
+    <div class="find">Dunkelflaute days are associated with high pressure over the northern North Sea. This is an association in a small sample, not proof that blocking causes droughts.</div>
   </section>
 </div>
 
@@ -85,7 +85,7 @@ Raw EERIE wind has more droughts than ERA5 over five winters (6.4 vs 5.0 per win
   <section class="m">
     <h2><small>Model</small>ERA5 vs EERIE vs EC-Earth3</h2>
     <img class="fig" src="figures/era5_eerie_cmip6_wind_droughts.png" alt="Daily national wind CF distributions and event durations for ERA5, EERIE and CMIP6">
-    <p class="cap">National wind-only CF from daily-mean wind for all three, DJF 2009/10–2013/14: (a) distribution, (b) droughts per winter by duration.</p>
+    <p class="cap">National wind-only CF from daily-mean wind for all three, DJF 2009/10–2013/14: (a) distribution, (b) droughts per winter by duration. <b>These are different winters from the reference panels (DJF 2020/21–2024/25)</b>, because the EERIE historical run ends in 2014.</p>
     <div class="find">Mean CF <b>0.28 / 0.22 / 0.25</b>, droughts per winter <b>5.0 / 6.4 / 5.4</b> (ERA5 / EERIE / EC-Earth3). EERIE is close offshore
       (North Sea 0.61 vs 0.58) but low onshore, where 1000 hPa is below ground in 62% of cell-time steps.</div>
   </section>
