@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poster · Winter blocking, wind droughts and climate-model wind over Germany</title>
+<link rel="stylesheet" href="poster.css">
+<style>:root { --a1: #2a78d6; --a1dark: #1c5cab; --a1light: #8fbcf2; --a2: #1baf7a; --tint: #eaf2fc; }
+.r { --c: #1baf7a; } .m { --c: #eb6834; } .b { --c: #4a3aa7; }</style>
+</head>
+<body>
+<header>
+  <div>
+    <p class="kind">Climate services · Renewable energy · Climate model evaluation</p>
+    <h1>Winter Blocking, Wind Droughts and Climate-Model Wind over Germany
+      <span>ERA5 and SMARD as the reference, then the EERIE IFS-FESOM2 historical run and one CMIP6 model</span></h1>
+    <p class="byline"><b>Himansu Kesari Pradhan</b> · independent research project, 2026 · github.com/TunaHim/EuroGrid-Climate-Dynamics</p>
+  </div>
+  <div class="qr"><img src="figures/qr.svg" alt="QR code to the GitHub repository"><small>Code, notebooks<br>and README</small></div>
+</header>
+
+<div class="message">The ERA5 drought index tracks German grid data closely (<b>r = 0.96–0.98</b>), and droughts come with a ridge over the North Sea.
+Raw EERIE wind has more droughts than ERA5 over five winters (6.4 vs 5.0 per winter), and <b>quantile mapping fitted on three winters removed most droughts</b> in the winters it was tested on.</div>
+
+<main>
+<div class="col">
+  <section>
+    <h2>Question</h2>
+    <p class="question">How well do climate-model simulations represent European blocking and winter wind droughts, and what do the
+      differences mean for renewable-energy assessment in Germany?</p>
+  </section>
+  <section>
+    <h2>Data</h2>
+    <table class="t">
+      <tr><th>Reference</th><td>ERA5 100 m wind, solar radiation and Z500 (0.25°, hourly); SMARD generation and installed capacity for the four German grid zones</td></tr>
+      <tr><th>Models</th><td>EERIE IFS-FESOM2-SR historical (0.25° regridded output, 6-hourly, 1000 hPa wind); CMIP6 EC-Earth3 r1i1p1f1 (~0.7°, daily 1000 hPa wind)</td></tr>
+      <tr><th>Periods</th><td>Reference: DJF 2020/21–2024/25. Models vs ERA5: DJF 2009/10–2013/14</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Method</h2>
+    <div class="steps" style="--n:4">
+      <div class="step"><b>Power</b>wind → power curve per cell → capacity factor (CF) per fleet</div>
+      <div class="step"><b>Index</b>national CF, weighted by installed capacity</div>
+      <div class="step"><b>Drought</b>daily CF &lt; 0.1 for ≥ 48 h, with a threshold and duration sweep</div>
+      <div class="step"><b>Blocking</b>Tibaldi–Molteni on daily Z500, persistence ≥ 5 days</div>
+    </div>
+    <p class="small" style="margin-top:2mm">The same code runs on every source, after matching time sampling, level and grid. No step is tuned to SMARD.</p>
+  </section>
+  <section class="r">
+    <h2><small>Reference</small>From wind to power</h2>
+    <img class="fig" src="figures/wind_to_power_vs_smard.png" alt="Hourly modelled vs observed wind capacity factor, onshore and offshore" style="width:76%;margin:1.5mm auto">
+    <p class="cap">Hourly ERA5-modelled vs SMARD-observed wind CF, all zones, January 2023 and Nov–Dec 2024.</p>
+    <div class="find">Onshore correlation <b>0.90–0.94</b>. Offshore is weaker: TenneT offshore is over-predicted (bias +0.18); curtailment, availability and wake losses are not modelled.</div>
+  </section>
+  <section class="m">
+    <h2><small>Model</small>Sensitivity to output grid spacing</h2>
+    <img class="fig" src="figures/grid_spacing.png" alt="Mean CF, low-CF day fraction, events per winter and mean duration at 0.25 and 1 degree for ERA5 and EERIE">
+    <p class="cap">The same ERA5 and EERIE fields at 0.25° and block-averaged to 1°, national wind-only index, 6-hourly, DJF 2009/10–2013/14.</p>
+    <div class="find">At 1° mean CF drops by about <b>0.03</b> and droughts rise by <b>0.6–0.8</b> per winter in both datasets. This is one model at two grid spacings, not a test of model resolution.</div>
+  </section>
+</div>
+
+<div class="col">
+  <section class="r">
+    <h2><small>Reference</small>Blocking frequency by longitude</h2>
+    <img class="fig" src="figures/blocking_frequency_longitude.png" alt="Blocked-day frequency per longitude for five DJF winters">
+    <p class="cap">Blocked-day frequency per longitude, five ERA5 winters (thin) and their mean (thick).</p>
+    <div class="find">Blocking peaks over the Atlantic–European sector (about <b>14%</b> near 0–10° E), the shape of published climatologies.
+      The persistent share varies from 1.4% to 6.5% between winters: five winters are not a climatology.</div>
+  </section>
+  <section class="r">
+    <h2><small>Reference</small>Circulation during renewable droughts</h2>
+    <img class="fig" src="figures/dunkelflaute_z500_composite.png" alt="Z500 anomaly composite on Dunkelflaute days" style="width:86%;margin:1.5mm auto">
+    <p class="cap">Z500 anomaly averaged over all days inside ERA5 Dunkelflaute events (wind + solar), five winters.</p>
+    <div class="callouts">
+      <div class="co"><b>30 / 31</b><strong>droughts, ERA5 / SMARD</strong><span>28 matched; daily index r = 0.96–0.98</span></div>
+      <div class="co"><b>+97 m</b><strong>ridge near Shetland</strong><span>and −55 m near Sardinia on drought days</span></div>
+      <div class="co"><b>47% vs 26%</b><strong>low-CF days</strong><span>on persistent-block days vs all winter days</span></div>
+    </div>
+    <div class="find">Droughts come with high pressure over the northern North Sea. This is an association in a small sample, not proof that blocking causes droughts.</div>
+  </section>
+</div>
+
+<div class="col">
+  <section class="m">
+    <h2><small>Model</small>ERA5 vs EERIE vs EC-Earth3</h2>
+    <img class="fig" src="figures/era5_eerie_cmip6_wind_droughts.png" alt="Daily national wind CF distributions and event durations for ERA5, EERIE and CMIP6">
+    <p class="cap">National wind-only CF from daily-mean wind for all three, DJF 2009/10–2013/14: (a) distribution, (b) droughts per winter by duration.</p>
+    <div class="find">Mean CF <b>0.28 / 0.22 / 0.25</b>, droughts per winter <b>5.0 / 6.4 / 5.4</b> (ERA5 / EERIE / EC-Earth3). EERIE is close offshore
+      (North Sea 0.61 vs 0.58) but low onshore, where 1000 hPa is below ground in 62% of cell-time steps.</div>
+  </section>
+  <section class="b">
+    <h2><small>Model</small>Bias adjustment tested on unseen winters</h2>
+    <img class="fig" src="figures/bias_adjust_events.png" alt="Wind-drought events per winter by duration in the evaluation winters: ERA5, raw and adjusted EERIE" style="width:84%;margin:1.5mm auto">
+    <p class="cap">Monthly per-cell quantile mapping fitted on three winters, evaluated on 2010/11 and 2012/13.</p>
+    <div class="find">The fit matched ERA5 in the fit winters, but in the held-out winters droughts fell to <b>0.5</b> per winter against <b>3.5</b> in ERA5 and 3.0 raw.
+      The model's winters are not the real ones, so the map learned year-to-year variability as bias.</div>
+  </section>
+  <section class="take">
+    <h2>Take-home</h2>
+    <ol>
+      <li>A chain from <b>circulation to an energy indicator</b> can be checked against grid data before it is used on models.</li>
+      <li>A bias adjustment must be judged on <b>data not used to fit it</b>; a few winters of a free-running model are not enough.</li>
+    </ol>
+  </section>
+  <section style="--c:#7a8396">
+    <h2 style="font-size:16pt">Limitations</h2>
+    <p class="small">Five winters and one member per model, so no significance claim. 0.25° regridded EERIE output, not native km-scale. 1000 hPa wind as a 100 m proxy.
+      Model results are wind only. One generic power curve. No future projection yet. Personal project, not peer-reviewed.</p>
+  </section>
+</div>
+</main>
+
+<footer>
+  <span>Data: ERA5, Hersbach et al. (2020), C3S, via ARCO-ERA5 · Bundesnetzagentur | SMARD.de · EERIE consortium, DKRZ · EC-Earth Consortium, Pangeo CMIP6</span>
+  <span>Figures from the executed notebooks 02–06 in the repository</span>
+</footer>
+</body>
+</html>
