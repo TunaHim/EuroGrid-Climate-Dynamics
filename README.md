@@ -3,6 +3,10 @@
 **Winter blocking, wind droughts and German renewable generation: ERA5 and
 SMARD as the reference, then climate-model evaluation**
 
+**Question:** how well do climate-model simulations represent European
+atmospheric blocking and winter wind-drought conditions, and what do the
+differences mean for renewable-energy assessment in Germany?
+
 This project looks at how persistent Euro-Atlantic circulation patterns
 (atmospheric blocking) relate to periods of low wind and solar output in
 Germany in winter.
@@ -98,6 +102,28 @@ resolution. Each model is one member over five winters; the models are
 free-running, so no day matches real weather; 1000 hPa wind is a proxy for
 100 m and lies below ground in 62% of EERIE onshore cell-time steps; and
 EC-Earth3 vs EERIE mixes model and grid differences. Wind only, no solar.
+
+**Grid spacing (notebook 06).** Block-averaging the same ERA5 and EERIE winds
+from 0.25° to 1° lowers mean national wind capacity factor by about 0.03 in
+both and adds 0.8 (ERA5) and 0.6 (EERIE) wind droughts per winter. This is a
+sensitivity of one set of fields to output grid spacing, not a model-resolution
+experiment, and it is not evidence that a kilometre-scale model is more
+accurate.
+
+**What the bias-adjustment test showed (notebook 05).** Monthly per-cell
+empirical quantile mapping was fitted on three EERIE winters against ERA5 and
+tested on the other two. In the fit winters it matched ERA5 (mean national
+wind capacity factor 0.35 vs 0.35). In the held-out winters it overshot (0.38
+vs 0.29) and removed most wind droughts: 0.5 per winter, against 3.5 in ERA5
+and 3.0 in raw EERIE. So the adjusted model was further from ERA5 than the raw
+one. The reason is the short sample: EERIE is free-running, so its winters do
+not correspond to the real ones. Two of the three fit winters were windy in
+ERA5 (mean 0.41 and 0.38) while EERIE was not, so the mapping learned a large
+upward correction that was partly real-world year-to-year variability, not
+model bias. A distribution corrected over a few training winters does not
+guarantee correct drought statistics in other winters; a credible correction
+needs a much longer calibration period, and must always be judged on data not
+used to fit it.
 
 ## The claim this repository makes
 
