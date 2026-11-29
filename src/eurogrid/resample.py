@@ -16,6 +16,8 @@ def daily_mean_wind(ds: xr.Dataset) -> xr.Dataset:
     """
     validate_canonical(ds)
     out = ds[["u100", "v100"]].resample(time="1D").mean()
+    days = np.unique(ds["time"].values.astype("datetime64[D]")).astype("datetime64[ns]")
+    out = out.sel(time=days)  # resample fills gaps (e.g. Mar-Nov between winters) with empty days
     out["ws100"] = np.hypot(out["u100"], out["v100"])
     for name in ("u100", "v100", "ws100"):
         out[name].attrs = {**ds[name].attrs, "units": "m s-1"}

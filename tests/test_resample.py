@@ -37,6 +37,14 @@ def test_daily_mean_speed_of_mean_components_is_lower():
     assert (out.ws100 <= ds.ws100.resample(time="1D").mean() + 1e-12).all()
 
 
+def test_daily_mean_skips_days_missing_from_input():
+    ds = grid(ntime=8)
+    gap = xr.concat([ds, ds.assign_coords(time=ds.time + np.timedelta64(30, "D"))], "time")
+    out = daily_mean_wind(gap)
+    assert out.sizes["time"] == 4
+    assert not out.ws100.isnull().any()
+
+
 def test_coarsen_constant_field_and_shape():
     ds = grid(u=np.full(1, 4.0), v=np.full(1, 3.0))
     out = coarsen_area_weighted(ds, 4)
