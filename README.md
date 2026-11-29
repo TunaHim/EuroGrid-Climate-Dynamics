@@ -43,7 +43,7 @@ out of scope for v1.
 |---|---|---|
 | ERA5 hourly 100 m wind and Z500 | ARCO-ERA5 on Google Cloud (`gs://gcp-public-data-arco-era5`) | Read anonymously as cloud Zarr with xarray; the cropped window is cached once as local Zarr (`src/eurogrid/data/era5.py`) |
 | German generation and installed capacity by TSO zone | SMARD (Bundesnetzagentur) | JSON endpoints fetched per week and cached as Parquet with Polars (`src/eurogrid/data/smard.py`) |
-| EERIE IFS-FESOM2-SR historical and SSP2-4.5 | DKRZ EERIE cloud | Zarr endpoint (planned loader, phase 06) |
+| EERIE IFS-FESOM2-SR historical (`hist-1950`, 0.25° regridded `gr025`) | DKRZ EERIE cloud, `https://km-scale-cloud.dkrz.de/datasets/<id>/zarr` (Zarr v3) | `u`, `v` at 1000 hPa (hub-height proxy; no 100 m wind in the store) and `sp`, 6-hourly instantaneous, DJF 2009/10–2013/14 (1,804 steps). Chunks span the globe, so ~19 GB is transferred for a small cropped cache. Chunks are read directly over HTTP and zstd-decoded from the array metadata, because the project pins `zarr<3` (`src/eurogrid/data/eerie.py`). SSP2-4.5 not loaded. |
 
 Every loader returns the same canonical `(time, lat, lon)` dataset contract, which is checked in the offline test suite.
 
@@ -55,10 +55,11 @@ src/eurogrid/contract.py  canonical (time, lat, lon) dataset contract every load
 src/eurogrid/data/        loaders: smard, era5, eerie          (phases 01, 02, 06)
 src/eurogrid/diagnostics/ blocking, dunkelflaute, ramp_rates   (phase 04)
 src/eurogrid/models/      wind -> generation transfer          (phase 03)
+src/eurogrid/biasadjust.py empirical quantile mapping (fit / apply, no I/O)
 src/eurogrid/plotting.py  shared figure style, map and caption helpers
 dashboard/                thin Streamlit app                   (planned, phase 05)
 tests/                    offline; CI runs with sockets disabled
-notebooks/                01_data  02_wind_to_power  03_blocking  04_dunkelflaute
+notebooks/                01_data  02_wind_to_power  03_blocking  04_dunkelflaute  05_eerie_bias_adjustment
 ```
 
 ## Notebooks (read in order, ~30 min)
@@ -67,6 +68,7 @@ notebooks/                01_data  02_wind_to_power  03_blocking  04_dunkelflaut
 - `notebooks/02_wind_to_power.ipynb` — ERA5 100 m wind → capacity factor through the transfer model, validated against SMARD.
 - `notebooks/03_blocking.ipynb` — TM1990 blocking detection on five DJF winters, blocked-day frequency vs longitude.
 - `notebooks/04_dunkelflaute.ipynb` — capacity-weighted renewable droughts in ERA5 vs SMARD and their overlap with blocking.
+- `notebooks/05_eerie_bias_adjustment.ipynb` — EERIE 1000 hPa wind (0.25° regridded, 6-hourly) vs ERA5 for German winter wind droughts, raw and after monthly quantile mapping.
 
 ## Build order and gates
 
@@ -78,7 +80,8 @@ notebooks/                01_data  02_wind_to_power  03_blocking  04_dunkelflaut
 | 03 | transfer function + SMARD validation — done, see `notebooks/02_wind_to_power.ipynb` | bias/correlation figure by zone |
 | 04 | TM1990 blocking (5-winter ERA5, `notebooks/03_blocking.ipynb`), Dunkelflaute (`notebooks/04_dunkelflaute.ipynb`); ramps + aliasing pending | blocking frequency vs longitude compared to published climatology |
 | 05 | thin dashboard | builds headless |
-| 06 | EERIE historical blocking evaluation | model-vs-reanalysis figure, below-ground fraction reported |
+| 06 | EERIE historical evaluation — partly done: EERIE historical wind loader and wind-drought evaluation (`notebooks/05_eerie_bias_adjustment.ipynb`); EERIE blocking not done | model-vs-reanalysis figure, below-ground fraction reported |
+| 06b | bias adjustment — done for EERIE 1000 hPa wind: monthly per-cell empirical quantile mapping to ERA5 100 m, split-sample (`src/eurogrid/biasadjust.py`) | evaluated only on winters not used in the fit |
 | 07 | SSP2-4.5 projection (gated on 06) | historical bias attached to every future statistic |
 
 ## Development
