@@ -103,10 +103,12 @@ def test_decode_standard_with_hour_offset():
     assert keep.all()
     assert t.astype("datetime64[D]").astype(str).tolist() == [
         "2000-01-01",
-        "2000-01-01",
-        "2000-02-29",
+        "2000-01-02",  # 12:00 + 0.5 d crosses midnight
+        "2000-03-01",
         "2000-03-01",
     ]
+    t, _ = decode_cf_time(np.array([12.0, 11.0]), "hours since 2000-01-01 12:00", "standard")
+    assert t.astype("datetime64[D]").astype(str).tolist() == ["2000-01-02", "2000-01-01"]
 
 
 def test_decode_noleap_skips_feb29():
@@ -130,3 +132,12 @@ def test_decode_hours_units_and_rejects_unknown():
         decode_cf_time(np.array([0.0]), "days since 2000-01-01", "julian")
     with pytest.raises(ValueError, match="units"):
         decode_cf_time(np.array([0.0]), "months since 2000-01-01", "standard")
+
+
+def test_cache_rejects_other_store_and_partial_days(tmp_path):
+    s, e = datetime(2009, 12, 27), datetime(2010, 1, 1)
+    load_cmip6_wind(s, e, **BOX, cache_dir=tmp_path, store_template=TEMPLATE, open_store=opener())
+    with pytest.raises(ValueError, match="use another label"):
+        load_cmip6_wind(s, e, **BOX, cache_dir=tmp_path, store_template=TEMPLATE.replace("fake", "other"))
+    with pytest.raises(ValueError, match="whole days"):
+        load_cmip6_wind(datetime(2009, 12, 27, 12), e, **BOX, cache_dir=tmp_path, store_template=TEMPLATE)
