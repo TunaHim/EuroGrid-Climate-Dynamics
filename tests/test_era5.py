@@ -88,3 +88,21 @@ def test_load_era5_z500_only_caches_the_pressure_field(tmp_path):
     assert z500.sizes["time_z500"] == 4
     assert z500.attrs["units"] == "m"
     assert list(tmp_path.glob("era5_z500_*.zarr"))
+
+
+def test_load_era5_wind_only_six_hourly(tmp_path):
+    store = fake_arco()
+    s, e = datetime(2023, 1, 1), datetime(2023, 1, 2)
+    ds = load_era5(s, e, **BOX, cache_dir=tmp_path, store=store, wind_only_stride_hours=6)
+    validate_canonical(ds)
+    assert set(ds.data_vars) == {"u100", "v100", "ws100"}
+    assert ds.time.dt.hour.values.tolist() == [0, 6, 12, 18]
+    np.testing.assert_allclose(ds["u100"].isel(time=0, lat=0).values, ds.lon.values)
+    assert list(tmp_path.glob("era5_wind6h_*.zarr"))
+    # Default call is unaffected and gets its own cache.
+    full = load_era5(s, e, **BOX, cache_dir=tmp_path, store=store)
+    assert full.sizes["time"] == 24 and "z500" in full
+    again = load_era5(
+        s, e, **BOX, cache_dir=tmp_path, store=store.isel(time=slice(0, 0)), wind_only_stride_hours=6
+    )
+    xr.testing.assert_allclose(again["ws100"].load(), ds["ws100"].load())
